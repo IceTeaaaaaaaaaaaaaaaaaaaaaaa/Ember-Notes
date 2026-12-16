@@ -5,13 +5,24 @@ name: Release
 on:
   push:
     tags: ["v*"]
-  workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
+  # Create the release once, up front. If the build jobs each create it, parallel uploads race
+  # and GitHub ends up with duplicate releases for the same tag.
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh release view "$TAG" --repo "$REPO" || gh release create "$TAG" --repo "$REPO" --title "Ember ${TAG#v}" --notes "Ember ${TAG#v}. Windows: Ember-Setup-${TAG#v}.exe. Mac: the .dmg for your chip (arm64 = Apple silicon, x64 = Intel); first launch: right-click Ember, then Open."
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+
   build:
+    needs: release
     strategy:
       fail-fast: false
       matrix:
