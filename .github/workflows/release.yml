@@ -15,7 +15,10 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - run: gh release view "$TAG" --repo "$REPO" || gh release create "$TAG" --repo "$REPO" --title "Ember ${TAG#v}" --notes "Ember ${TAG#v}. Windows: Ember-Setup-${TAG#v}.exe. Mac: the .dmg for your chip (arm64 = Apple silicon, x64 = Intel); first launch: right-click Ember, then Open."
+      - run: |
+          V="${TAG#v}"
+          NOTES="Windows: Ember-Setup-$V.exe. Mac: the .dmg for your chip (arm64 = Apple silicon, x64 = Intel); the first time, right-click Ember and choose Open."
+          gh release view "$TAG" --repo "$REPO" || gh release create "$TAG" --repo "$REPO" --title "Ember $V" --notes "$NOTES"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
