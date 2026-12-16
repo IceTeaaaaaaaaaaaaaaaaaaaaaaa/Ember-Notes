@@ -14,6 +14,10 @@ export interface EmberConfig {
   cloudflaredPath: string; // "" = look on PATH
   sidebarWidth: number;
   autoUpdate: boolean; // check GitHub Releases for new versions
+  theme: "dark" | "light" | "system";
+  accent: string; // preset id (orange, blue…) or #rrggbb
+  editorSize: "small" | "medium" | "large";
+  editorWidth: "narrow" | "normal" | "wide";
 }
 
 export const CONFIG_DIR = process.env.EMBER_CONFIG_DIR ?? path.join(os.homedir(), ".ember");
@@ -42,6 +46,10 @@ export function loadConfigSync(): EmberConfig {
     cloudflaredPath: raw.cloudflaredPath ?? "",
     sidebarWidth: raw.sidebarWidth || 264,
     autoUpdate: raw.autoUpdate ?? true,
+    theme: raw.theme ?? "dark",
+    accent: raw.accent ?? "orange",
+    editorSize: raw.editorSize ?? "medium",
+    editorWidth: raw.editorWidth ?? "normal",
   };
 }
 

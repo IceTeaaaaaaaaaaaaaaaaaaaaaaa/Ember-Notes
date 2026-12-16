@@ -5,7 +5,7 @@
 .ember-editor .bn-editor {
   background: transparent;
   padding-inline: 54px 0;
-  font-size: 15px;
+  font-size: var(--editor-size);
   line-height: 1.65;
   color: var(--text);
 }
@@ -28,14 +28,14 @@
 }
 .ember-editor a {
   color: var(--accent-2);
-  text-decoration-color: rgba(255, 179, 107, 0.4);
+  text-decoration-color: rgba(var(--glow-rgb), 0.4);
   text-underline-offset: 3px;
 }
 .ember-editor :not(pre) > code {
   font-family: var(--mono);
   font-size: 0.86em;
-  background: rgba(255, 255, 255, 0.07);
-  color: #ffc49a;
+  background: rgba(var(--fg), 0.07);
+  color: var(--accent-text);
   padding: 0.12em 0.4em;
   border-radius: 6px;
 }
@@ -50,7 +50,7 @@
   margin: 0 8px 0 0;
   vertical-align: -3px;
   border-radius: 50%;
-  border: 1.5px solid rgba(235, 235, 245, 0.35);
+  border: 1.5px solid rgba(var(--label), 0.35);
   background: transparent;
   display: inline-grid;
   place-items: center;
@@ -67,7 +67,7 @@
   content: "";
   width: 9px;
   height: 5px;
-  border: solid #1f1300;
+  border: solid var(--accent-ink);
   border-width: 0 0 2px 2px;
   transform: translateY(-1px) rotate(-45deg);
 }
@@ -85,11 +85,11 @@
 /* code blocks */
 .ember-editor [data-content-type="codeBlock"] {
   background: rgba(0, 0, 0, 0.38) !important;
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(var(--fg), 0.06);
   border-radius: 10px !important;
   font-family: var(--mono);
   font-size: 13px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  box-shadow: inset 0 1px 0 rgba(var(--fg), 0.04);
 }
 .ember-editor [data-content-type="codeBlock"] pre {
   font-family: var(--mono) !important;
@@ -104,14 +104,14 @@
   border-spacing: 0;
   border-radius: 12px;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(var(--fg), 0.08);
 }
 .ember-editor table td,
 .ember-editor table th {
-  border-color: rgba(255, 255, 255, 0.07) !important;
+  border-color: rgba(var(--fg), 0.07) !important;
 }
 .ember-editor table th {
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(var(--fg), 0.04);
 }
 /* media */
 .ember-editor .bn-visual-media,
@@ -126,9 +126,9 @@
 }
 .ember-editor .bn-file-block-content-wrapper .bn-add-file-button,
 .ember-editor .bn-file-name-with-icon {
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(var(--fg), 0.04);
   border-radius: 12px;
-  border: 1px dashed rgba(255, 255, 255, 0.12);
+  border: 1px dashed rgba(var(--fg), 0.12);
   color: var(--text-2);
 }
 .ember-editor .bn-add-file-button:hover {
@@ -168,12 +168,12 @@
 .mantine-Popover-dropdown,
 .bn-container .bn-panel,
 .bn-container .bn-link-toolbar {
-  background: rgba(40, 40, 42, 0.86) !important;
+  background: rgba(var(--g-40-40-42), 0.86) !important;
   backdrop-filter: blur(40px) saturate(180%) !important;
   -webkit-backdrop-filter: blur(40px) saturate(180%) !important;
   border: 0 !important;
   box-shadow:
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.14),
+    inset 0 0 0 0.5px rgba(var(--fg), 0.14),
     0 0 0 0.5px rgba(0, 0, 0, 0.75),
     0 12px 36px rgba(0, 0, 0, 0.5) !important;
   border-radius: 10px !important;
@@ -206,7 +206,7 @@
   font-weight: 700 !important;
 }
 .bn-container .bn-mt-suggestion-menu-item-section[data-position="left"] {
-  background: rgba(255, 255, 255, 0.06) !important;
+  background: rgba(var(--fg), 0.06) !important;
   color: var(--accent) !important;
   border-radius: 6px !important;
 }
@@ -219,7 +219,7 @@
 /* [[wiki links]] */
 .wikilink {
   color: var(--accent-2);
-  background: rgba(255, 159, 10, 0.1);
+  background: rgba(var(--accent-rgb), 0.1);
   border-radius: 6px;
   padding: 0.05em 0.35em;
   cursor: pointer;
@@ -228,7 +228,7 @@
   box-decoration-break: clone;
 }
 .wikilink:hover {
-  background: rgba(255, 159, 10, 0.22);
+  background: rgba(var(--accent-rgb), 0.22);
 }
 
 /* ---------- Ember custom blocks ---------- */
@@ -245,7 +245,7 @@
   width: 100%;
   display: block;
   border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(var(--fg), 0.06);
 }
 .ember-sketch .sketch-edit {
   position: absolute;
@@ -263,7 +263,7 @@
   border-radius: 18px;
   overflow: hidden;
   border: 1px solid var(--accent-line);
-  box-shadow: 0 0 0 4px rgba(255, 159, 10, 0.1);
+  box-shadow: 0 0 0 4px rgba(var(--accent-rgb), 0.1);
 }
 .sketch-toolbar,
 .ie-toolbar {
@@ -271,14 +271,14 @@
   align-items: center;
   gap: 4px;
   padding: 6px 8px;
-  background: rgba(40, 40, 46, 0.9);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(var(--g-40-40-46), 0.9);
+  border-bottom: 1px solid rgba(var(--fg), 0.06);
   flex-wrap: wrap;
 }
 .tb-sep {
   width: 1px;
   height: 18px;
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(var(--fg), 0.1);
   margin: 0 5px;
 }
 .swatch {
@@ -314,9 +314,9 @@
   color: inherit;
   border-radius: 16px;
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.035);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  background: rgba(var(--fg), 0.035);
+  border: 1px solid rgba(var(--fg), 0.08);
+  box-shadow: inset 0 1px 0 rgba(var(--fg), 0.05);
   transition:
     border-color 0.2s,
     background 0.2s,
@@ -325,7 +325,7 @@
 }
 .ember-linkcard a:hover {
   border-color: var(--accent-line);
-  background: rgba(255, 159, 10, 0.05);
+  background: rgba(var(--accent-rgb), 0.05);
 }
 .ember-linkcard {
   position: relative;
@@ -383,7 +383,7 @@
   top: 8px;
   right: 8px;
   opacity: 0;
-  background: rgba(20, 20, 22, 0.7) !important;
+  background: rgba(var(--g-20-20-22), 0.7) !important;
 }
 .ember-linkcard:hover .lc-refresh {
   opacity: 1;
@@ -396,8 +396,8 @@
   padding: 0 14px;
   height: 52px;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px dashed rgba(255, 255, 255, 0.14);
+  background: rgba(var(--fg), 0.04);
+  border: 1px dashed rgba(var(--fg), 0.14);
   color: var(--muted);
 }
 .ember-pdf.empty {
@@ -427,7 +427,7 @@
 .ember-pdf:not(.empty) {
   border-radius: 16px;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(var(--fg), 0.08);
   background: rgba(0, 0, 0, 0.25);
   position: relative;
 }
@@ -438,7 +438,7 @@
   padding: 6px 8px 6px 12px;
   font-size: 13px;
   color: var(--text-2);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid rgba(var(--fg), 0.06);
 }
 .pdf-head svg:first-child {
   color: var(--accent);
@@ -453,7 +453,7 @@
   display: block;
   width: 100%;
   border: 0;
-  background: #2a2a2e;
+  background: rgb(var(--g-42-42-46));
 }
 .pdf-resize {
   height: 14px;
@@ -461,7 +461,7 @@
   place-items: center;
   cursor: ns-resize;
   color: var(--faint);
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(var(--fg), 0.03);
 }
 .pdf-resize:hover {
   color: var(--accent);

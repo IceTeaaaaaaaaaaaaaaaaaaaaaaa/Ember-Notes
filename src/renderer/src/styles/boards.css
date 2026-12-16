@@ -31,9 +31,9 @@
   max-height: 100%;
   display: flex;
   flex-direction: column;
-  background: #1e1e20;
+  background: rgb(var(--g-30-30-32));
   box-shadow:
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.07),
+    inset 0 0 0 0.5px rgba(var(--fg), 0.07),
     0 0 0 0.5px rgba(0, 0, 0, 0.6),
     0 6px 20px rgba(0, 0, 0, 0.25);
   transition: box-shadow 0.15s;
@@ -84,9 +84,9 @@
 .kcard {
   border-radius: 9px;
   padding: 10px 12px;
-  background: #2a2a2d;
+  background: rgb(var(--g-42-42-45));
   box-shadow:
-    inset 0 0.5px 0 rgba(255, 255, 255, 0.08),
+    inset 0 0.5px 0 rgba(var(--fg), 0.08),
     0 0 0 0.5px rgba(0, 0, 0, 0.5),
     0 1px 3px rgba(0, 0, 0, 0.35);
   cursor: default;
@@ -94,14 +94,14 @@
   transition: background 0.12s;
 }
 .kcard:hover {
-  background: #313135;
+  background: rgb(var(--g-49-49-53));
 }
 .kcard-cover {
   height: 120px;
   margin: -10px -12px 10px;
   background-size: cover;
   background-position: center;
-  background-color: #1a1a1c;
+  background-color: rgb(var(--g-26-26-28));
 }
 .kcard-title {
   font-weight: 600;
@@ -128,7 +128,7 @@
   font-size: 11px;
   font-weight: 600;
   color: var(--muted);
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(var(--fg), 0.06);
 }
 .kcard-meta.done {
   color: #0d2a14;
@@ -160,7 +160,7 @@
   font-size: 12.5px;
 }
 .kcard-add:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(var(--fg), 0.06);
   color: var(--text);
 }
 .kcard-new {
@@ -176,15 +176,15 @@
   padding: 0 14px;
   border: 0;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.05);
-  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.06);
+  background: rgba(var(--fg), 0.05);
+  box-shadow: inset 0 0 0 0.5px rgba(var(--fg), 0.06);
   color: var(--text-2);
   font-size: 13px;
   font-weight: 500;
   cursor: default;
 }
 .board-col-add:hover {
-  background: rgba(255, 255, 255, 0.09);
+  background: rgba(var(--fg), 0.09);
   color: var(--text);
 }
 
@@ -250,8 +250,8 @@
 /* sections sit underneath everything */
 .wb-group {
   z-index: 0;
-  border: 1.5px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.025);
+  border: 1.5px solid rgba(var(--fg), 0.14);
+  background: rgba(var(--fg), 0.025);
   border-radius: 16px;
 }
 .wb-group.sel {
@@ -273,7 +273,7 @@
   box-shadow:
     0 1px 2px rgba(0, 0, 0, 0.3),
     0 8px 18px rgba(0, 0, 0, 0.28);
-  color: #1d1d1f;
+  color: rgb(var(--g-29-29-31));
 }
 .wb-sticky.sel {
   box-shadow:
@@ -324,9 +324,9 @@
 .wb-card,
 .wb-note,
 .wb-link {
-  background: #2a2a2d;
+  background: rgb(var(--g-42-42-45));
   box-shadow:
-    inset 0 0.5px 0 rgba(255, 255, 255, 0.08),
+    inset 0 0.5px 0 rgba(var(--fg), 0.08),
     0 0 0 0.5px rgba(0, 0, 0, 0.5),
     0 4px 14px rgba(0, 0, 0, 0.35);
   overflow: hidden;
@@ -354,7 +354,7 @@
   margin-top: 2px;
 }
 .wb-image {
-  background: #1a1a1c;
+  background: rgb(var(--g-26-26-28));
   overflow: hidden;
   border-radius: 8px;
 }
@@ -432,7 +432,7 @@
   position: absolute;
   z-index: 4;
   border: 1px solid var(--accent);
-  background: rgba(255, 159, 10, 0.08);
+  background: rgba(var(--accent-rgb), 0.08);
   border-radius: 2px;
   pointer-events: none;
 }
@@ -461,7 +461,7 @@
   cursor: default;
 }
 .wb-tool:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(var(--fg), 0.08);
   color: var(--text);
 }
 .wb-tool.on {
@@ -473,7 +473,7 @@
   width: 1px;
   height: 22px;
   margin: 0 4px;
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(var(--fg), 0.12);
 }
 .wb-zoom {
   position: absolute;
@@ -498,7 +498,7 @@
   cursor: default;
 }
 .wb-zoom-pct:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(var(--fg), 0.08);
 }
 .wb-float {
   position: absolute;
@@ -520,11 +520,11 @@
   box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.3);
 }
 .wb-swatch.none {
-  background: linear-gradient(135deg, transparent 45%, var(--danger) 45%, var(--danger) 55%, transparent 55%), rgba(255, 255, 255, 0.12);
+  background: linear-gradient(135deg, transparent 45%, var(--danger) 45%, var(--danger) 55%, transparent 55%), rgba(var(--fg), 0.12);
 }
 .wb-swatch.on {
   box-shadow:
-    0 0 0 2px #232325,
+    0 0 0 2px rgb(var(--g-35-35-37)),
     0 0 0 3.5px #fff;
 }
 .wb-hint {

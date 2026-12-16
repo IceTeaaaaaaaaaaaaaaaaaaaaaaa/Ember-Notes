@@ -41,6 +41,8 @@ interface Store {
   setSidebarOpen: (v: boolean) => void;
   setPaletteOpen: (v: boolean) => void;
   setSettingsOpen: (v: boolean) => void;
+  settingsTab: string;
+  openSettings: (tab?: string) => void;
   setConfig: (patch: Partial<EmberConfig>) => Promise<void>;
   refresh: () => Promise<void>;
   openNote: (path: string) => void;
@@ -55,7 +57,17 @@ interface Store {
   setView: (v: View) => void;
   renameCurrent: (path: string) => void;
   navId: number;
+  canBack: boolean;
+  canForward: boolean;
+  goBack: () => void;
+  goForward: () => void;
+  openDaily: (offsetDays?: number) => Promise<void>;
 }
+
+const sameView = (a: View, b: View) => JSON.stringify(a) === JSON.stringify(b);
+/** Daily notes live in Daily/YYYY-MM-DD.md, like Obsidian's core plugin. */
+export const dailyTitle = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 const Ctx = createContext<Store>(null as unknown as Store);
 
@@ -76,6 +88,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsTab, setSettingsTab] = useState("Appearance");
+  const openSettings = useCallback((tab?: string) => {
+    if (tab) setSettingsTab(tab);
+    setSettingsOpen(true);
+  }, []);
   const [dialog, setDialog] = useState<DialogReq | null>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [changeTick, setChangeTick] = useState({ n: 0, paths: [] as string[] });
@@ -97,11 +114,44 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const [navId, setNavId] = useState(0);
-  const setView = useCallback((v: View) => {
+  // Back/forward history, like a browser.
+  const viewRef = useRef<View>(view);
+  viewRef.current = view;
+  const backStack = useRef<View[]>([]);
+  const fwdStack = useRef<View[]>([]);
+  const [histTick, setHistTick] = useState(0);
+  const show = useCallback((v: View) => {
     setViewState(v);
     setNavId((n) => n + 1);
     localStorage.setItem("ember.view", JSON.stringify(v));
   }, []);
+  const setView = useCallback(
+    (v: View) => {
+      const cur = viewRef.current;
+      if (!sameView(cur, v) && cur.kind !== "empty") {
+        backStack.current = [...backStack.current.slice(-99), cur];
+        fwdStack.current = [];
+        setHistTick((n) => n + 1);
+      }
+      show(v);
+    },
+    [show],
+  );
+  const goBack = useCallback(() => {
+    const prev = backStack.current.pop();
+    if (!prev) return;
+    fwdStack.current.push(viewRef.current);
+    setHistTick((n) => n + 1);
+    show(prev);
+  }, [show]);
+  const goForward = useCallback(() => {
+    const next = fwdStack.current.pop();
+    if (!next) return;
+    backStack.current.push(viewRef.current);
+    setHistTick((n) => n + 1);
+    show(next);
+  }, [show]);
+  void histTick;
   /** The open note was renamed: follow it without navigating (no transition, editor stays). */
   const renameCurrent = useCallback((path: string) => {
     const v: View = { kind: "note", path };
@@ -156,6 +206,22 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       openNote(meta.path);
     },
     [refresh, openNote],
+  );
+
+  const openDaily = useCallback(
+    async (offsetDays = 0) => {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      const title = dailyTitle(d);
+      const path = `Daily/${title}.md`;
+      const existing = await api.resolveLink(path).catch(() => null);
+      if (existing) return openNote(existing);
+      const heading = d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+      const meta = await api.createNote(title, `*${heading}*\n\n## Today\n\n- [ ] \n\n## Notes\n\n`, "Daily");
+      await refresh();
+      openNote(meta.path);
+    },
+    [openNote, refresh],
   );
 
   const newBoard = useCallback(async () => {
@@ -243,6 +309,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setSidebarOpen,
       setPaletteOpen,
       setSettingsOpen,
+      settingsTab,
+      openSettings,
       setConfig,
       refresh,
       openNote,
@@ -257,8 +325,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setView,
       renameCurrent,
       navId,
+      canBack: backStack.current.length > 0,
+      canForward: fwdStack.current.length > 0,
+      goBack,
+      goForward,
+      openDaily,
     }),
-    [notes, folders, vaultState, boards, vaultName, config, mcp, mcpPulse, view, sidebarOpen, paletteOpen, settingsOpen, dialog, toasts, changeTick, setConfig, refresh, openNote, openBoard, openLink, newNote, newBoard, toast, prompt, confirm, closeDialog, setView, renameCurrent, navId],
+    [notes, folders, vaultState, boards, vaultName, config, mcp, mcpPulse, view, sidebarOpen, paletteOpen, settingsOpen, dialog, toasts, changeTick, setConfig, refresh, openNote, openBoard, openLink, newNote, newBoard, toast, prompt, confirm, closeDialog, setView, renameCurrent, navId, histTick, goBack, goForward, openDaily, settingsTab, openSettings],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

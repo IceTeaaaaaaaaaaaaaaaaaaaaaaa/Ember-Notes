@@ -1,6 +1,6 @@
 # Ember
 
-A macOS-style, block-based note app for Windows and Mac that works directly on an **Obsidian vault**, with Kanban boards, free-form whiteboards and a built-in **MCP server** so Claude Code, Codex and ChatGPT can read, write and organize your notes.
+A block-based note app with a liquid-glass look, light and dark mode, for Windows and Mac that works directly on an **Obsidian vault**, with Kanban boards, free-form whiteboards and a built-in **MCP server** so Claude Code, Codex and ChatGPT can read, write and organize your notes.
 
 ## Install
 
@@ -31,6 +31,9 @@ On first launch Ember creates a new vault at `Documents\Ember Vault` with a Welc
 | **Boards** | Trello-style Kanban boards where each card is a note, with cover images and checklist progress. Drag cards between lists; lists can be added, renamed, reordered. |
 | **Whiteboards** | Switch any board to **Whiteboard** to lay it out freely on a dotted canvas: move cards anywhere, add sticky notes, text, sections, images, links and arrows. Pan with Space-drag or the trackpad, zoom with `Ctrl`/`⌘` + scroll. Saved as an Obsidian Canvas file (`Boards/<name>.canvas`), so Obsidian opens it too. |
 | **Organize** | Pinned, recent, a minimal folder tree (drag notes onto folders), `Ctrl+K` palette with full-text search. |
+| **Daily notes** | `Ctrl+Shift+D` (or the calendar button) opens today's note in `Daily/`, creating it if needed. "Open yesterday's note" is in the palette. |
+| **Navigation** | Back and forward through what you opened: top-bar arrows, `Alt+←`/`Alt+→` or the mouse's side buttons. Each note has an **Outline** of its headings, a word count, **Copy link** and **Duplicate**. |
+| **Appearance** | Dark, light or automatic (follows the system) — `Ctrl+Shift+L` flips it. Pick an accent color (9 Apple colors or any custom color); it tints buttons, links, selection and the background glow. Text size and page width for notes. |
 | **Live sync** | Edits from Obsidian or an AI agent show up immediately in the open note or board. |
 
 Shortcuts: `Ctrl+K` search and commands · `Ctrl+N` new note · `Ctrl+\` sidebar · `Ctrl+,` settings.

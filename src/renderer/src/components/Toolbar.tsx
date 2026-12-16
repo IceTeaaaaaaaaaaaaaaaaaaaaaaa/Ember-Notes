@@ -1,11 +1,10 @@
 // Unified macOS-style toolbar above the content: title, view controls and actions.
 import { createPortal } from "react-dom";
 import { useEffect, useState, ReactNode } from "react";
-import { PanelLeft, Pin, Search, ExternalLink, Trash2, FolderOpen, MoreHorizontal, SquarePen } from "lucide-react";
+import { Pin, ExternalLink, Trash2, FolderOpen, MoreHorizontal, ListTree, Link2, Copy, Heading } from "lucide-react";
 import { useStore } from "../store";
 import { api } from "../api";
 import { openMenu } from "./ContextMenu";
-import { MOD } from "../lib/platform";
 
 /** Views put their own controls in the toolbar with <ToolbarSlot>. */
 export function ToolbarSlot({ children }: { children: ReactNode }) {
@@ -25,6 +24,26 @@ export function Toolbar() {
   const more = (e: React.MouseEvent) => {
     if (!notePath) return;
     openMenu(e, [
+      {
+        label: "Copy link",
+        icon: <Link2 size={15} />,
+        onClick: () => {
+          void navigator.clipboard.writeText(`[[${title}]]`);
+          s.toast(`Copied [[${title}]]`, "ok");
+        },
+      },
+      {
+        label: "Duplicate",
+        icon: <Copy size={15} />,
+        onClick: async () => {
+          const n = await api.readNote(notePath);
+          const folder = notePath.includes("/") ? notePath.slice(0, notePath.lastIndexOf("/")) : "";
+          const copy = await api.createNote(`${title} copy`, n.content, folder);
+          await s.refresh();
+          s.openNote(copy.path);
+        },
+      },
+      "sep",
       { label: "Open in Obsidian", icon: <ExternalLink size={15} />, onClick: () => api.openInObsidian(notePath) },
       { label: "Show in folder", icon: <FolderOpen size={15} />, onClick: () => api.showFile(notePath) },
       "sep",
@@ -43,18 +62,25 @@ export function Toolbar() {
     ]);
   };
 
+  // Jump to any heading in the open note.
+  const outline = (e: React.MouseEvent) => {
+    const hs = [...document.querySelectorAll<HTMLElement>('.ember-editor .bn-block-content[data-content-type="heading"]')];
+    if (!hs.length) return openMenu(e, [{ label: "No headings in this note", onClick: () => {} }]);
+    openMenu(
+      e,
+      hs.slice(0, 40).map((h) => {
+        const level = Number(h.getAttribute("data-level") || 1);
+        return {
+          label: `${"\u2003".repeat(level - 1)}${h.textContent?.trim() || "Untitled heading"}`,
+          icon: <Heading size={14} />,
+          onClick: () => h.scrollIntoView({ behavior: "smooth", block: "start" }),
+        };
+      }),
+    );
+  };
+
   return (
     <header className={`toolbar drag ${s.sidebarOpen ? "" : "solo"}`} onDoubleClick={(e) => e.target === e.currentTarget && api.windowControl("maximize")}>
-      {!s.sidebarOpen && (
-        <>
-          <button className="icon-btn" title={`Show sidebar (${MOD}\\)`} onClick={() => s.setSidebarOpen(true)}>
-            <PanelLeft size={17} strokeWidth={1.75} />
-          </button>
-          <button className="icon-btn" title={`New note (${MOD}N)`} onClick={() => s.newNote()}>
-            <SquarePen size={17} strokeWidth={1.75} />
-          </button>
-        </>
-      )}
       {title && (
         <div className="tb-title">
           <b>{title}</b>
@@ -75,15 +101,14 @@ export function Toolbar() {
           >
             <Pin size={16} strokeWidth={1.75} fill={pinned ? "currentColor" : "none"} />
           </button>
+          <button className="icon-btn" title="Outline" onClick={outline}>
+            <ListTree size={16} strokeWidth={1.75} />
+          </button>
           <button className="icon-btn" title="More" onClick={more}>
             <MoreHorizontal size={17} strokeWidth={1.75} />
           </button>
         </div>
       )}
-      <div className="tb-sep" />
-      <button className="icon-btn" title={`Search (${MOD}K)`} onClick={() => s.setPaletteOpen(true)}>
-        <Search size={16} strokeWidth={1.75} />
-      </button>
     </header>
   );
 }

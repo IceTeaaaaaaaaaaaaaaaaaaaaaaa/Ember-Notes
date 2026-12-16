@@ -1,7 +1,7 @@
 // Full end-to-end run on a throwaway vault: node tests/e2e/full.mjs <scratchDir>
 // Drives the real app (Playwright + Electron) and talks to its MCP server like an agent would.
 import { _electron as electron } from "playwright";
-import { mkdirSync, writeFileSync, readFileSync, rmSync, statSync } from "node:fs";
+import { mkdirSync, writeFileSync, readFileSync, rmSync, statSync, existsSync } from "node:fs";
 import path from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
@@ -315,6 +315,38 @@ try {
   await win.locator('.sidebar-foot button[title^="Settings"]').click();
   await win.waitForSelector(".settings-win", { timeout: 5000 });
   await sleep(600);
+  // Appearance: light mode, accent color, text size; saved to config and applied live.
+  const cfgNow = () => JSON.parse(readFileSync(path.join(cfgDir, "config.json"), "utf8"));
+  await win.locator(".theme-card", { hasText: "Light" }).click();
+  await sleep(600);
+  check("light mode applies", await win.evaluate(() => document.documentElement.classList.contains("light")));
+  check("light mode is saved", cfgNow().theme === "light");
+  await win.locator('.swatch[title="Blue"]').click();
+  await sleep(400);
+  const accentNow = await win.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--accent").trim());
+  check("accent color applies", accentNow === "#007aff", accentNow);
+  check("accent color is saved", cfgNow().accent === "blue");
+  await win.locator(".seg-inline button", { hasText: "Large" }).click();
+  await sleep(300);
+  check("text size applies", (await win.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--editor-size").trim())) === "17px");
+  await shot("12a-appearance-light");
+  await win.keyboard.press("Escape");
+  await sleep(500);
+  await win.locator(".sidebar .item .label", { hasText: "Welcome" }).first().click();
+  await sleep(1200);
+  await shot("12b-light-note");
+  await win.locator(".sidebar .item .label", { hasText: "Projects" }).first().click();
+  await sleep(1200);
+  await shot("12c-light-board");
+  await win.keyboard.press("Control+Shift+L");
+  await sleep(600);
+  check("Ctrl+Shift+L switches back to dark", !(await win.evaluate(() => document.documentElement.classList.contains("light"))) && cfgNow().theme === "dark");
+  await win.keyboard.press("Control+,");
+  await win.waitForSelector(".settings-win", { timeout: 5000 });
+  await win.locator('.swatch[title="Orange"]').click();
+  await win.locator(".seg-inline button", { hasText: "Medium" }).click();
+  await win.locator(".settings-tab", { hasText: "Connect AI" }).click();
+  await sleep(400);
   await shot("12-settings");
   const sheetText = await win.locator(".settings-win").innerText();
   check("settings shows Claude Code command", sheetText.includes("claude mcp add --scope user ember -- node"));
@@ -328,7 +360,27 @@ try {
   await sleep(500);
   check("Escape closes settings", (await win.locator(".settings-win").count()) === 0);
 
-  // 12) Empty state.
+  // 12) Daily note, back/forward, word count.
+  await win.keyboard.press("Control+Shift+D");
+  await sleep(1500);
+  const today = await win.evaluate(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; });
+  check("Ctrl+Shift+D creates today's note", existsSync(path.join(V, "Daily", today + ".md")));
+  check("today's note is open", (await win.locator(".title-input").inputValue()) === today);
+  await win.keyboard.press("Control+Shift+D");
+  await sleep(800);
+  check("today's note isn't duplicated", !existsSync(path.join(V, "Daily", today + " 2.md")));
+  await win.locator(".sidebar .item .label", { hasText: "Welcome" }).first().click();
+  await sleep(1000);
+  check("word count shows", /\d+ words/.test(await win.locator(".word-count").innerText()));
+  await win.keyboard.press("Alt+ArrowLeft");
+  await sleep(1000);
+  check("back returns to the previous note", (await win.locator(".title-input").inputValue()) === today);
+  await win.keyboard.press("Alt+ArrowRight");
+  await sleep(1000);
+  check("forward goes again", (await win.locator(".title-input").inputValue()) === "Welcome");
+  await shot("14-topbar");
+
+  // 13) Empty state.
   await win.evaluate(() => localStorage.clear());
 } catch (e) {
   results.push("FAIL  (exception) " + (e?.stack ?? e));

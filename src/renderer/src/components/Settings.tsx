@@ -1,11 +1,115 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Copy, Check, Bot, Globe, Terminal, FolderOpen, ExternalLink, RefreshCw, Sparkles, ShieldAlert, Archive, Download, Keyboard, X } from "lucide-react";
+import { Copy, Check, Bot, Globe, Terminal, FolderOpen, ExternalLink, RefreshCw, Sparkles, ShieldAlert, Archive, Download, Keyboard, X, Palette, Moon, Sun, Monitor, Plus } from "lucide-react";
 import { useStore } from "../store";
 import { api } from "../api";
 import { Logo } from "./Logo";
 import { useUpdate } from "../lib/useUpdate";
 import { MOD, isMac } from "../lib/platform";
+import { ACCENTS, accentColor, isLight, ThemeMode } from "../lib/theme";
+
+function Seg<T extends string>({ value, options, onChange }: { value: T; options: { id: T; label: string; icon?: React.ReactNode }[]; onChange: (v: T) => void }) {
+  return (
+    <div className="seg-inline">
+      {options.map((o) => (
+        <button key={o.id} className={value === o.id ? "on" : ""} onClick={() => onChange(o.id)}>
+          {o.icon}
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Appearance() {
+  const s = useStore();
+  const c = s.config;
+  if (!c) return null;
+  const light = isLight(c.theme);
+  const custom = !ACCENTS.some((a) => a.id === c.accent);
+  return (
+    <>
+      <div className="card">
+        <h5>Theme</h5>
+        <div className="theme-cards">
+          {(
+            [
+              ["dark", "Dark", <Moon key="m" size={14} />],
+              ["light", "Light", <Sun key="s" size={14} />],
+              ["system", "Auto", <Monitor key="a" size={14} />],
+            ] as [ThemeMode, string, React.ReactNode][]
+          ).map(([id, label, icon]) => (
+            <button key={id} className={`theme-card ${c.theme === id ? "on" : ""}`} onClick={() => s.setConfig({ theme: id })}>
+              <span className={`theme-preview ${id}`}>
+                <i />
+                <i />
+                <b style={{ background: accentColor(c.accent, id === "light") }} />
+              </span>
+              <span className="theme-label">
+                {icon}
+                {label}
+              </span>
+            </button>
+          ))}
+        </div>
+        <p style={{ margin: "10px 0 0" }}>Auto follows Windows' light or dark setting.</p>
+      </div>
+
+      <div className="card">
+        <h5>Accent color</h5>
+        <div className="swatches">
+          {ACCENTS.map((a) => (
+            <button
+              key={a.id}
+              className={`swatch ${c.accent === a.id ? "on" : ""}`}
+              title={a.name}
+              style={{ background: light ? a.light : a.dark }}
+              onClick={() => s.setConfig({ accent: a.id })}
+            />
+          ))}
+          <label className={`swatch custom ${custom ? "on" : ""}`} title="Custom color" style={custom ? { background: c.accent } : undefined}>
+            {!custom && <Plus size={14} />}
+            <input type="color" value={custom ? c.accent : accentColor(c.accent, light)} onChange={(e) => s.setConfig({ accent: e.target.value })} />
+          </label>
+        </div>
+        <p style={{ margin: "10px 0 0" }}>Used for buttons, selection, links, icons and the background glow.</p>
+      </div>
+
+      <div className="card">
+        <div className="row">
+          <div style={{ flex: 1 }}>
+            <h5>Text size</h5>
+            <p style={{ margin: 0 }}>Size of the text in notes.</p>
+          </div>
+          <Seg
+            value={c.editorSize}
+            onChange={(v) => s.setConfig({ editorSize: v })}
+            options={[
+              { id: "small", label: "Small" },
+              { id: "medium", label: "Medium" },
+              { id: "large", label: "Large" },
+            ]}
+          />
+        </div>
+        <div className="row" style={{ marginTop: 14 }}>
+          <div style={{ flex: 1 }}>
+            <h5>Page width</h5>
+            <p style={{ margin: 0 }}>How wide notes are on screen.</p>
+          </div>
+          <Seg
+            value={c.editorWidth}
+            onChange={(v) => s.setConfig({ editorWidth: v })}
+            options={[
+              { id: "narrow", label: "Narrow" },
+              { id: "normal", label: "Normal" },
+              { id: "wide", label: "Wide" },
+            ]}
+          />
+        </div>
+      </div>
+    </>
+  );
+}
 
 function CopyBox({ text }: { text: string }) {
   const [done, setDone] = useState(false);
@@ -36,6 +140,7 @@ function Switch({ on, onChange, disabled }: { on: boolean; onChange: (v: boolean
 }
 
 const TABS = [
+  { id: "Appearance", icon: Palette },
   { id: "Connect AI", icon: Bot },
   { id: "Vault", icon: Archive },
   { id: "Updates", icon: Download },
@@ -45,7 +150,8 @@ type Tab = (typeof TABS)[number]["id"];
 
 export function Settings() {
   const s = useStore();
-  const [tab, setTab] = useState<Tab>("Connect AI");
+  const tab = (TABS.some((t) => t.id === s.settingsTab) ? s.settingsTab : "Appearance") as Tab;
+  const setTab = (t: Tab) => s.openSettings(t);
   const [version, setVersion] = useState("");
   const update = useUpdate();
   useEffect(() => void api.appVersion().then(setVersion), []);
@@ -102,6 +208,7 @@ export function Settings() {
               </div>
             </div>
             <div className="sheet-body">
+              {tab === "Appearance" && <Appearance />}
               {tab === "Connect AI" && mcp && (
                 <>
                   <p className="hint" style={{ margin: "6px 2px 16px" }}>
@@ -340,6 +447,9 @@ export function Settings() {
                     [`${MOD}N`, "New note"],
                     [`${MOD}\\`, "Show or hide the sidebar"],
                     [`${MOD},`, "Settings"],
+                    [`${MOD}Shift+D`, "Today's note"],
+                    [`${MOD}Shift+L`, "Light / dark mode"],
+                    ["Alt+← / Alt+→", "Back / forward"],
                     ["/", "Insert a block"],
                     ["[[", "Link to a note"],
                     ["Space + drag", "Pan the whiteboard"],

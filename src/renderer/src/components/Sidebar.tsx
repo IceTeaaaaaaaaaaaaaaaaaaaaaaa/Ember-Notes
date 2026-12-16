@@ -1,8 +1,6 @@
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
-  Search,
-  PanelLeft,
   SquarePen,
   Pin,
   Clock,
@@ -20,7 +18,6 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { useStore, errText } from "../store";
-import { Logo } from "./Logo";
 import { api, NoteMeta } from "../api";
 import { openMenu } from "./ContextMenu";
 import { MOD } from "../lib/platform";
@@ -253,22 +250,6 @@ export function Sidebar() {
 
   return (
     <aside className="sidebar liquid">
-      <div className="sidebar-header drag">
-        <Logo size={20} />
-        <b className="brand">Ember</b>
-        <div className="spacer" />
-        <button className="icon-btn" title={`Hide sidebar (${MOD}\\)`} onClick={() => s.setSidebarOpen(false)}>
-          <PanelLeft size={17} strokeWidth={1.75} />
-        </button>
-        <button className="icon-btn" title={`New note (${MOD}N)`} onClick={() => s.newNote()}>
-          <SquarePen size={17} strokeWidth={1.75} />
-        </button>
-      </div>
-      <div className="search-field" onClick={() => s.setPaletteOpen(true)}>
-        <Search size={13} />
-        Search
-        <span className="kbd">{MOD}K</span>
-      </div>
       <div className="sidebar-scroll">
         {pinned.length > 0 && (
           <Section id="pinned" title="Pinned" icon={<Pin size={11} />}>
@@ -312,7 +293,7 @@ export function Sidebar() {
         </Section>
       </div>
       <div className="sidebar-foot">
-        <div className="ai-chip" onClick={() => s.setSettingsOpen(true)} title="Connect AI agents">
+        <div className="ai-chip" onClick={() => s.openSettings("Connect AI")} title="Connect AI agents">
           <span key={s.mcpPulse} className={`dot ${tunnelOn ? "warn" : http ? "live" : ""} ${s.mcpPulse ? "pulse" : ""}`} />
           {tunnelOn ? "AI connected · public tunnel" : http ? "AI ready · MCP" : "MCP off"}
         </div>

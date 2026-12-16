@@ -17,7 +17,7 @@ export function EmptyView() {
           <button className="btn" onClick={() => s.newBoard()}>
             <Kanban size={14} /> New Board
           </button>
-          <button className="btn" onClick={() => s.setSettingsOpen(true)}>
+          <button className="btn" onClick={() => s.openSettings("Connect AI")}>
             <Bot size={14} /> Connect AI
           </button>
         </div>

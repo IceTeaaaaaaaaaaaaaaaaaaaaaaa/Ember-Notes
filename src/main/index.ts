@@ -136,20 +136,39 @@ async function restartHttp() {
 
 // ---------- window ----------
 
+/** Height of the top bar; the native window buttons sit inside it. */
+const TOP_BAR = 44;
+
+/** Window frame colors for the current light/dark mode. */
+function frameColors() {
+  const light = nativeTheme.shouldUseDarkColors === false;
+  return { background: light ? "#ececf0" : "#08080a", symbols: light ? "#1d1d1f" : "#e6e6ea" };
+}
+
+function applyFrameTheme() {
+  if (!win) return;
+  const c = frameColors();
+  win.setBackgroundColor(c.background);
+  if (process.platform !== "darwin") win.setTitleBarOverlay({ color: "#00000000", symbolColor: c.symbols, height: TOP_BAR });
+}
+
+nativeTheme.on("updated", applyFrameTheme);
+
 function createWindow() {
+  nativeTheme.themeSource = config.theme;
   win = new BrowserWindow({
     width: 1360,
     height: 880,
     minWidth: 880,
     minHeight: 560,
     show: false,
-    // Frameless look; the system's own window buttons float over the top corner
-    // (Windows: minimize / maximize / close at the top right; macOS: its usual buttons).
+    // Frameless; the system's own window buttons sit in Ember's top bar
+    // (Windows: minimize / maximize / close at the right; macOS: its usual buttons at the left).
     titleBarStyle: "hidden",
-    backgroundColor: "#0f0f11",
+    backgroundColor: frameColors().background,
     ...(process.platform === "darwin"
-      ? { trafficLightPosition: { x: 24, y: 26 } }
-      : { titleBarOverlay: { color: "#00000000", symbolColor: "#e6e6ea", height: 34 } }),
+      ? { trafficLightPosition: { x: 16, y: 15 } }
+      : { titleBarOverlay: { color: "#00000000", symbolColor: frameColors().symbols, height: TOP_BAR } }),
     icon: path.join(here, "../../resources/icon.png"),
     webPreferences: {
       preload: path.join(here, "../preload/index.cjs"),
@@ -224,6 +243,7 @@ function registerIpc() {
     const prev = config;
     config = { ...config, ...patch };
     await saveConfig(config);
+    if (patch.theme && patch.theme !== prev.theme) nativeTheme.themeSource = config.theme;
     if (patch.vaultPath && patch.vaultPath !== prev.vaultPath) await openVault(config.vaultPath);
     if (patch.httpEnabled !== undefined || (patch.httpPort && patch.httpPort !== prev.httpPort) || patch.token) await restartHttp();
     send("mcp:status", mcpStatus());

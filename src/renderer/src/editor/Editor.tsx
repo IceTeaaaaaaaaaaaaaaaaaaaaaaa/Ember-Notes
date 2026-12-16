@@ -18,25 +18,27 @@ import { PenLine, Link2, FileText, Crop, FileSymlink, Plus } from "lucide-react"
 import { schema, emit, EmberEditor, EmberPartialBlock } from "./schema";
 import { api, vaultUrl, NoteMeta } from "../api";
 
-const theme: Theme = {
+// Every color is a CSS variable, so the editor follows light/dark mode and the accent setting.
+const vars = {
   ...darkDefaultTheme,
-  textColor: { ...darkDefaultTheme.textColor, primary: "#ecebe7", placeholder: "#5d5b58", menu: "#ecebe7", tooltip: "#ecebe7", hovered: "#ffffff", selected: "#1d1208", muted: "#85827d" },
+  textColor: { ...darkDefaultTheme.textColor, primary: "var(--text)", placeholder: "rgba(var(--label), 0.3)", menu: "var(--text)", tooltip: "var(--text)", hovered: "var(--text)", selected: "var(--accent-ink)", muted: "rgba(var(--label), 0.55)" },
   backgroundColor: {
     ...darkDefaultTheme.backgroundColor,
     editor: "transparent",
-    menu: "rgba(40, 40, 46, 0.82)",
-    tooltip: "rgba(30, 30, 34, 0.95)",
-    hovered: "rgba(255, 255, 255, 0.07)",
-    selected: "#ff9f0a",
-    muted: "rgba(255,255,255,0.05)",
+    menu: "rgb(var(--g-40-40-46))",
+    tooltip: "rgb(var(--g-30-30-34))",
+    hovered: "rgba(var(--fg), 0.07)",
+    selected: "var(--accent)",
+    muted: "rgba(var(--fg), 0.05)",
   },
-  border: { color: "rgba(255, 255, 255, 0.08)", colorStrong: "rgba(255, 255, 255, 0.16)" },
-  focusRing: { color: "rgba(255, 159, 10, 0.5)" },
-  fontFamily: { default: '"Inter Variable", "Segoe UI Variable Text", system-ui, sans-serif' },
+  border: { color: "rgba(var(--fg), 0.08)", colorStrong: "rgba(var(--fg), 0.16)" },
+  focusRing: { color: "rgba(var(--accent-rgb), 0.5)" },
+  fontFamily: { default: 'var(--font)' },
   radius: { small: "8px", medium: "12px", large: "16px" },
-  shadow: { default: "0 20px 50px -10px rgba(0,0,0,0.6)", subtle: "0 4px 14px rgba(0,0,0,0.35)" },
-  accent: { color: "#ff9f0a" },
+  shadow: { default: "0 20px 50px -10px rgba(0,0,0,0.35)", subtle: "0 4px 14px rgba(0,0,0,0.2)" },
+  accent: { color: "var(--accent)" },
 } as Theme;
+const theme = { light: vars, dark: vars };
 
 async function uploadFile(file: File): Promise<string> {
   const bytes = new Uint8Array(await file.arrayBuffer());

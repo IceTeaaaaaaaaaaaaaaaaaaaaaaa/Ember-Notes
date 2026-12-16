@@ -4,7 +4,7 @@ import { mkdirSync, writeFileSync, cpSync, rmSync } from "node:fs";
 import path from "node:path";
 const [root, out] = process.argv.slice(2);
 const cfg = path.join(out, "cfg"); rmSync(out, { recursive: true, force: true }); mkdirSync(cfg, { recursive: true });
-writeFileSync(path.join(cfg, "config.json"), JSON.stringify({ vaultPath: path.join(out, "vault"), httpPort: 27199, token: "w", httpEnabled: false, autoUpdate: false }));
+writeFileSync(path.join(cfg, "config.json"), JSON.stringify({ vaultPath: path.join(out, "vault"), httpPort: 27199, token: "w", httpEnabled: false, autoUpdate: false, theme: process.env.THEME || "dark", accent: process.env.ACCENT || "orange" }));
 const app = await electron.launch({ ...(root.endsWith(".exe") ? { executablePath: root } : { args: [path.join(root, "out/main/index.js")], cwd: root }), env: { ...process.env, EMBER_CONFIG_DIR: cfg } });
 const win = await app.firstWindow();
 await win.waitForSelector(".sidebar", { timeout: 30000 });

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Search, FileText, SquareKanban as Kanban, SquarePen, Settings, PanelLeft, FolderOpen, ExternalLink, Bot, Sparkles } from "lucide-react";
+import { Search, FileText, SquareKanban as Kanban, SquarePen, Settings, PanelLeft, FolderOpen, ExternalLink, Bot, Sparkles, CalendarDays, CalendarMinus, SunMoon, Palette, ArrowLeft, ArrowRight } from "lucide-react";
 import { useStore } from "../store";
 import { api, SearchHit } from "../api";
 
@@ -52,8 +52,14 @@ export function CommandPalette() {
   const items = useMemo<Item[]>(() => {
     const commands: Item[] = [
       { key: "c:new", group: "Commands", label: "New note", icon: <SquarePen size={16} />, sub: "Ctrl N", run: () => s.newNote() },
+      { key: "c:today", group: "Commands", label: "Open today's note", icon: <CalendarDays size={16} />, sub: "Ctrl Shift D", run: () => void s.openDaily() },
+      { key: "c:yesterday", group: "Commands", label: "Open yesterday's note", icon: <CalendarMinus size={16} />, run: () => void s.openDaily(-1) },
+      { key: "c:theme", group: "Commands", label: "Toggle light / dark mode", icon: <SunMoon size={16} />, sub: "Ctrl Shift L", run: () => void s.setConfig({ theme: document.documentElement.classList.contains("light") ? "dark" : "light" }) },
+      { key: "c:appearance", group: "Commands", label: "Change accent color", icon: <Palette size={16} />, run: () => s.openSettings("Appearance") },
+      { key: "c:back", group: "Commands", label: "Go back", icon: <ArrowLeft size={16} />, sub: "Alt ←", run: () => s.goBack() },
+      { key: "c:forward", group: "Commands", label: "Go forward", icon: <ArrowRight size={16} />, sub: "Alt →", run: () => s.goForward() },
       { key: "c:board", group: "Commands", label: "New board", icon: <Kanban size={16} />, run: () => s.newBoard() },
-      { key: "c:ai", group: "Commands", label: "Connect AI agents", icon: <Bot size={16} />, run: () => s.setSettingsOpen(true) },
+      { key: "c:ai", group: "Commands", label: "Connect AI agents", icon: <Bot size={16} />, run: () => s.openSettings("Connect AI") },
       { key: "c:settings", group: "Commands", label: "Settings", icon: <Settings size={16} />, sub: "Ctrl ,", run: () => s.setSettingsOpen(true) },
       { key: "c:sidebar", group: "Commands", label: "Toggle sidebar", icon: <PanelLeft size={16} />, sub: "Ctrl \\", run: () => s.setSidebarOpen(!s.sidebarOpen) },
       { key: "c:folder", group: "Commands", label: "Open vault folder", icon: <FolderOpen size={16} />, run: () => api.openVaultFolder() },

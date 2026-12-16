@@ -22,6 +22,19 @@ async function makeResolver() {
   return (name: string) => (name.includes("/") ? name : (byName.get(name.toLowerCase()) ?? `attachments/${name}`));
 }
 
+/** Words in a note's Markdown, ignoring Ember block markers, links' targets and syntax. */
+export function countWords(md: string): number {
+  const text = md
+    .replace(/<!--[\s\S]*?-->/g, " ")
+    .replace(/!\[\[[^\]]*\]\]|!\[[^\]]*\]\([^)]*\)/g, " ")
+    .replace(/\[\[([^\]|]*\|)?([^\]]*)\]\]/g, "$2")
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/```[\s\S]*?```/g, (m) => m.replace(/```\w*/g, " "))
+    .replace(/[#>*_`~|=-]+/g, " ")
+    .replace(/\[[ xX]\]/g, " ");
+  return (text.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) ?? []).length;
+}
+
 export function NoteView({ path }: { path: string }) {
   const s = useStore();
   const [note, setNote] = useState<Note | null>(null);
@@ -32,6 +45,7 @@ export function NoteView({ path }: { path: string }) {
   const [saving, setSaving] = useState(false);
   const [backlinks, setBacklinks] = useState<{ path: string; title: string; context: string }[]>([]);
   const [editorKey, setEditorKey] = useState(0);
+  const [words, setWords] = useState(0);
 
   const editorRef = useRef<EmberEditor | null>(null);
   const fmRef = useRef("");
@@ -48,6 +62,7 @@ export function NoteView({ path }: { path: string }) {
         const { frontmatter, body } = splitFrontmatter(n.content);
         const blocks = markdownToBlocks(getConverter(), body, await makeResolver());
         fmRef.current = frontmatter;
+        setWords(countWords(body));
         lastSaved.current = n.content;
         baseline.current = null;
         setNote(n);
@@ -99,6 +114,7 @@ export function NoteView({ path }: { path: string }) {
     const ed = editorRef.current;
     if (!ed) return;
     const md = blocksToMarkdown(ed, ed.document as EmberBlock[]);
+    setWords(countWords(md));
     if (baseline.current === null) baseline.current = md;
     if (md === baseline.current && lastSaved.current) return; // nothing really changed
     const content = fmRef.current + md;
@@ -208,6 +224,10 @@ export function NoteView({ path }: { path: string }) {
               <span>{note.folder || s.vaultName}</span>
               <span>·</span>
               <span>edited {timeAgo(note.mtime)}</span>
+              <span>·</span>
+              <span className="word-count" title={`About ${Math.max(1, Math.round(words / 230))} min read`}>
+                {words.toLocaleString()} {words === 1 ? "word" : "words"}
+              </span>
               {external && (
                 <span className="ext">
                   <Bot size={13} /> updated outside Ember

@@ -14,6 +14,8 @@ import { EmptyView } from "./components/EmptyView";
 import { MenuHost } from "./components/ContextMenu";
 import { UpdateBanner } from "./components/UpdateBanner";
 import { Backdrop } from "./components/Backdrop";
+import { TopBar } from "./components/TopBar";
+import { applyAppearance, DEFAULT_APPEARANCE } from "./lib/theme";
 import { PLATFORM } from "./lib/platform";
 
 document.documentElement.classList.add(`platform-${PLATFORM}`);
@@ -50,6 +52,19 @@ export function App() {
       } else if (mod && e.key === "\\") {
         e.preventDefault();
         s.setSidebarOpen(!s.sidebarOpen);
+      } else if (e.altKey && e.key === "ArrowLeft") {
+        e.preventDefault();
+        s.goBack();
+      } else if (e.altKey && e.key === "ArrowRight") {
+        e.preventDefault();
+        s.goForward();
+      } else if (mod && e.shiftKey && (e.key === "D" || e.key === "d")) {
+        e.preventDefault();
+        void s.openDaily();
+      } else if (mod && e.shiftKey && (e.key === "L" || e.key === "l")) {
+        e.preventDefault();
+        const light = document.documentElement.classList.contains("light");
+        void s.setConfig({ theme: light ? "dark" : "light" });
       } else if (mod && e.key === ",") {
         e.preventDefault();
         s.setSettingsOpen(true);
@@ -59,12 +74,36 @@ export function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, [s]);
 
+  // Appearance: light/dark (following the system if asked), accent color, editor size and width.
+  const cfg = s.config;
+  useEffect(() => {
+    const a = cfg
+      ? { theme: cfg.theme, accent: cfg.accent, editorSize: cfg.editorSize, editorWidth: cfg.editorWidth }
+      : DEFAULT_APPEARANCE;
+    applyAppearance(a);
+    const mq = window.matchMedia("(prefers-color-scheme: light)");
+    const on = () => applyAppearance(a);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, [cfg?.theme, cfg?.accent, cfg?.editorSize, cfg?.editorWidth]);
+
+  // Mouse back/forward buttons.
+  useEffect(() => {
+    const onUp = (e: MouseEvent) => {
+      if (e.button === 3) s.goBack();
+      else if (e.button === 4) s.goForward();
+    };
+    window.addEventListener("mouseup", onUp);
+    return () => window.removeEventListener("mouseup", onUp);
+  }, [s]);
+
   const viewKey = `${s.view.kind}:${s.navId}`;
 
   return (
     <>
     <Backdrop />
-    <div className="title-strip" onDoubleClick={() => api.windowControl("maximize")} />
+    <div className="shell">
+    <TopBar />
     <div className="app">
       <AnimatePresence initial={false}>
         {s.sidebarOpen && (
@@ -105,6 +144,7 @@ export function App() {
       <Dialog />
       <Toasts />
       <MenuHost />
+    </div>
     </div>
     </>
   );
