@@ -1,0 +1,538 @@
+/* ---------- Kanban: Trello-style lists on a dotted canvas ---------- */
+.board {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background-color: var(--window);
+  background-image: var(--dots);
+  background-size: 22px 22px;
+}
+.board-mode button {
+  min-width: 108px;
+  justify-content: center;
+}
+.tb-count {
+  margin-right: 2px;
+}
+.board-cols {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 12px;
+  padding: 20px 22px 24px;
+  overflow-x: auto;
+  align-items: flex-start;
+}
+.board-col {
+  width: 280px;
+  flex: none;
+  border-radius: 12px;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: #1e1e20;
+  box-shadow:
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.07),
+    0 0 0 0.5px rgba(0, 0, 0, 0.6),
+    0 6px 20px rgba(0, 0, 0, 0.25);
+  transition: box-shadow 0.15s;
+}
+.board-col.drag-over {
+  box-shadow:
+    inset 0 0 0 1.5px var(--accent),
+    0 6px 20px rgba(0, 0, 0, 0.3);
+}
+.col-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 8px 6px 14px;
+  font-size: 13px;
+}
+.col-head b {
+  font-weight: 650;
+}
+.col-head .count {
+  font-size: 12px;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+}
+.col-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.board-col:nth-child(4n + 2) .col-dot {
+  background: #64d2ff;
+}
+.board-col:nth-child(4n + 3) .col-dot {
+  background: var(--ok);
+}
+.board-col:nth-child(4n + 4) .col-dot {
+  background: #bf5af2;
+}
+.col-cards {
+  overflow-y: auto;
+  padding: 2px 8px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-height: 40px;
+}
+.kcard {
+  border-radius: 9px;
+  padding: 10px 12px;
+  background: #2a2a2d;
+  box-shadow:
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.08),
+    0 0 0 0.5px rgba(0, 0, 0, 0.5),
+    0 1px 3px rgba(0, 0, 0, 0.35);
+  cursor: default;
+  overflow: hidden;
+  transition: background 0.12s;
+}
+.kcard:hover {
+  background: #313135;
+}
+.kcard-cover {
+  height: 120px;
+  margin: -10px -12px 10px;
+  background-size: cover;
+  background-position: center;
+  background-color: #1a1a1c;
+}
+.kcard-title {
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.kcard-preview {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.kcard-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.06);
+}
+.kcard-meta.done {
+  color: #0d2a14;
+  background: var(--ok);
+}
+.kcard-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 8px;
+}
+.drop-line {
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+  margin: 1px 2px 5px;
+}
+.kcard-add {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  cursor: default;
+  font-size: 12.5px;
+}
+.kcard-add:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+}
+.kcard-new {
+  width: 100%;
+}
+.board-col-add {
+  width: 280px;
+  flex: none;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.06);
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: default;
+}
+.board-col-add:hover {
+  background: rgba(255, 255, 255, 0.09);
+  color: var(--text);
+}
+
+/* ---------- Whiteboard ---------- */
+.wb {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background-color: var(--window);
+  background-image: var(--dots);
+  touch-action: none;
+  outline: none;
+}
+.wb.dropping {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.wb-world {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.wb-edges {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+  z-index: 1;
+  pointer-events: none;
+}
+.wb-edge-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 14;
+  pointer-events: stroke;
+  cursor: default;
+}
+.wb-edge-label {
+  margin: 0 auto;
+  width: max-content;
+  max-width: 160px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--elevated-2);
+  color: var(--text-2);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wb-node {
+  position: absolute;
+  border-radius: 10px;
+  z-index: 2;
+}
+.wb-node.sel {
+  box-shadow:
+    0 0 0 2px var(--accent),
+    0 10px 30px rgba(0, 0, 0, 0.35);
+}
+/* sections sit underneath everything */
+.wb-group {
+  z-index: 0;
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.025);
+  border-radius: 16px;
+}
+.wb-group.sel {
+  box-shadow: 0 0 0 2px var(--accent);
+  border-color: transparent;
+}
+.wb-group-label {
+  position: absolute;
+  left: 14px;
+  top: -26px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+/* sticky notes: square, flat colour, dark ink */
+.wb-sticky {
+  border-radius: 4px;
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.3),
+    0 8px 18px rgba(0, 0, 0, 0.28);
+  color: #1d1d1f;
+}
+.wb-sticky.sel {
+  box-shadow:
+    0 0 0 2px var(--accent),
+    0 8px 18px rgba(0, 0, 0, 0.3);
+}
+.wb-text {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  padding: 6px 8px;
+  font-size: 15px;
+  line-height: 1.45;
+  word-wrap: break-word;
+}
+.wb-sticky .wb-text {
+  padding: 12px 14px;
+  font-weight: 500;
+}
+.wb-h {
+  font-size: 1.35em;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.wb-placeholder {
+  opacity: 0.45;
+}
+.wb-edit {
+  width: 100%;
+  height: 100%;
+  resize: none;
+  border: 0;
+  outline: none;
+  background: transparent;
+  padding: 6px 8px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: inherit;
+}
+.wb-sticky .wb-edit {
+  padding: 12px 14px;
+  font-weight: 500;
+}
+.wb-sticky .wb-edit::placeholder {
+  color: rgba(0, 0, 0, 0.4);
+}
+/* cards, notes and links reuse the Kanban card look */
+.wb-card,
+.wb-note,
+.wb-link {
+  background: #2a2a2d;
+  box-shadow:
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.08),
+    0 0 0 0.5px rgba(0, 0, 0, 0.5),
+    0 4px 14px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+}
+.wb-card-body {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.wb-card-body .kcard-cover {
+  margin: 0;
+  height: 40%;
+  flex: none;
+}
+.wb-card-inner {
+  padding: 10px 12px;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+.wb-card-inner .kcard-meta {
+  margin-top: 2px;
+}
+.wb-image {
+  background: #1a1a1c;
+  overflow: hidden;
+  border-radius: 8px;
+}
+.wb-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+}
+.wb-link {
+  display: flex;
+  flex-direction: column;
+}
+.wb-link-img {
+  height: 50%;
+  flex: none;
+  background-size: cover;
+  background-position: center;
+}
+.wb-link-host {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+/* selection affordances */
+.wb-resize {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: #fff;
+  box-shadow:
+    0 0 0 1.5px var(--accent),
+    0 1px 3px rgba(0, 0, 0, 0.4);
+  cursor: nwse-resize;
+  z-index: 3;
+}
+.wb-port {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid #fff;
+  cursor: crosshair;
+  z-index: 3;
+  opacity: 0.9;
+  transition: transform 0.12s;
+}
+.wb-port:hover {
+  transform: scale(1.3);
+}
+.wb-port.top {
+  left: calc(50% - 6px);
+  top: -22px;
+}
+.wb-port.bottom {
+  left: calc(50% - 6px);
+  bottom: -22px;
+}
+.wb-port.left {
+  top: calc(50% - 6px);
+  left: -22px;
+}
+.wb-port.right {
+  top: calc(50% - 6px);
+  right: -22px;
+}
+.wb-marquee {
+  position: absolute;
+  z-index: 4;
+  border: 1px solid var(--accent);
+  background: rgba(255, 159, 10, 0.08);
+  border-radius: 2px;
+  pointer-events: none;
+}
+/* floating chrome */
+.wb-tools {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 5px;
+  border-radius: 14px;
+  z-index: 10;
+}
+.wb-tool {
+  width: 38px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-2);
+  cursor: default;
+}
+.wb-tool:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+}
+.wb-tool.on {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.wb-tools-sep,
+.wb-float-sep {
+  width: 1px;
+  height: 22px;
+  margin: 0 4px;
+  background: rgba(255, 255, 255, 0.12);
+}
+.wb-zoom {
+  position: absolute;
+  right: 16px;
+  bottom: 18px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 10px;
+  z-index: 10;
+}
+.wb-zoom-pct {
+  min-width: 48px;
+  height: 22px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  cursor: default;
+}
+.wb-zoom-pct:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+.wb-float {
+  position: absolute;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 7px;
+  border-radius: 10px;
+  z-index: 11;
+}
+.wb-swatch {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 0;
+  padding: 0;
+  cursor: default;
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.3);
+}
+.wb-swatch.none {
+  background: linear-gradient(135deg, transparent 45%, var(--danger) 45%, var(--danger) 55%, transparent 55%), rgba(255, 255, 255, 0.12);
+}
+.wb-swatch.on {
+  box-shadow:
+    0 0 0 2px #232325,
+    0 0 0 3.5px #fff;
+}
+.wb-hint {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  translate: -50% -50%;
+  color: var(--faint);
+  font-size: 14px;
+  pointer-events: none;
+}

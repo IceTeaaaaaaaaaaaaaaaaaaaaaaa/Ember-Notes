@@ -1,0 +1,361 @@
+import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { Copy, Check, Bot, Globe, Terminal, FolderOpen, ExternalLink, RefreshCw, Sparkles, ShieldAlert, Archive, Download, Keyboard, X } from "lucide-react";
+import { useStore } from "../store";
+import { api } from "../api";
+import { Logo } from "./Logo";
+import { useUpdate } from "../lib/useUpdate";
+import { MOD, isMac } from "../lib/platform";
+
+function CopyBox({ text }: { text: string }) {
+  const [done, setDone] = useState(false);
+  return (
+    <div className="code-copy">
+      {text}
+      <button
+        className="icon-btn sm"
+        title="Copy"
+        onClick={() => {
+          void navigator.clipboard.writeText(text);
+          setDone(true);
+          setTimeout(() => setDone(false), 1400);
+        }}
+      >
+        {done ? <Check size={14} color="var(--ok)" /> : <Copy size={14} />}
+      </button>
+    </div>
+  );
+}
+
+function Switch({ on, onChange, disabled }: { on: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
+  return (
+    <button className={`switch ${on ? "on" : ""}`} disabled={disabled} onClick={() => onChange(!on)} style={{ opacity: disabled ? 0.4 : 1 }}>
+      <motion.span className="knob" layout transition={{ type: "spring", stiffness: 600, damping: 32 }} />
+    </button>
+  );
+}
+
+const TABS = [
+  { id: "Connect AI", icon: Bot },
+  { id: "Vault", icon: Archive },
+  { id: "Updates", icon: Download },
+  { id: "Shortcuts", icon: Keyboard },
+] as const;
+type Tab = (typeof TABS)[number]["id"];
+
+export function Settings() {
+  const s = useStore();
+  const [tab, setTab] = useState<Tab>("Connect AI");
+  const [version, setVersion] = useState("");
+  const update = useUpdate();
+  useEffect(() => void api.appVersion().then(setVersion), []);
+  useEffect(() => {
+    if (!s.settingsOpen) return;
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && s.setSettingsOpen(false);
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [s]);
+  const [port, setPort] = useState("");
+  useEffect(() => {
+    if (s.config) setPort(String(s.config.httpPort));
+  }, [s.config]);
+
+  const mcp = s.mcp;
+  const q = (p: string) => (p.includes(" ") ? `"${p}"` : p);
+  const launch = mcp?.stdio ?? { command: "node", args: [], env: {} as Record<string, string>, script: "" };
+  const envPairs = Object.entries(launch.env);
+  const cmdLine = [launch.command, ...launch.args].map(q).join(" ");
+  const claudeCmd = `claude mcp add --scope user ember${envPairs.map(([k, v]) => ` -e ${k}=${v}`).join("")} -- ${cmdLine}`;
+  const codexCmd = `codex mcp add ember${envPairs.map(([k, v]) => ` --env ${k}=${v}`).join("")} -- ${cmdLine}`;
+  const codexToml = [
+    "[mcp_servers.ember]",
+    `command = ${JSON.stringify(launch.command)}`,
+    `args = [${launch.args.map((a) => JSON.stringify(a)).join(", ")}]`,
+    ...(envPairs.length ? [`env = { ${envPairs.map(([k, v]) => `${k} = ${JSON.stringify(v)}`).join(", ")} }`] : []),
+  ].join("\n");
+  const tunnel = mcp?.tunnel;
+
+  return (
+    <AnimatePresence>
+      {s.settingsOpen && (
+        <>
+          <motion.div className="scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => s.setSettingsOpen(false)} />
+          <motion.aside
+            className="settings-win"
+            initial={{ opacity: 0, scale: 0.96 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.98 }}
+            transition={{ type: "spring", stiffness: 520, damping: 38 }}
+          >
+            <div className="settings-head">
+              <button className="icon-btn settings-close" title="Close (Esc)" onClick={() => s.setSettingsOpen(false)}>
+                <X size={16} />
+              </button>
+              <h3>{tab}</h3>
+              <div className="settings-tabs">
+                {TABS.map((t) => (
+                  <button key={t.id} className={`settings-tab ${tab === t.id ? "on" : ""}`} onClick={() => setTab(t.id)}>
+                    <t.icon size={20} strokeWidth={1.6} />
+                    <span>{t.id}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="sheet-body">
+              {tab === "Connect AI" && mcp && (
+                <>
+                  <p className="hint" style={{ margin: "6px 2px 16px" }}>
+                    Ember speaks <b>MCP</b>, so AI agents can read, write and organize this vault: notes, images and boards.
+                  </p>
+
+                  <div className="card">
+                    <h5>
+                      <Terminal size={15} color="var(--accent)" /> Claude Code
+                      <span className="pill ok" style={{ marginLeft: "auto" }}>
+                        works with app closed
+                      </span>
+                    </h5>
+                    <p>Run once in a terminal. Claude Code starts Ember's MCP server on its own whenever it needs it.</p>
+                    <CopyBox text={claudeCmd} />
+                  </div>
+
+                  <div className="card">
+                    <h5>
+                      <Terminal size={15} color="var(--accent)" /> Codex
+                    </h5>
+                    <p>Run once in a terminal, or add the block to ~/.codex/config.toml.</p>
+                    <CopyBox text={codexCmd} />
+                    <div style={{ height: 8 }} />
+                    <CopyBox text={codexToml} />
+                  </div>
+
+                  <div className="card">
+                    <h5>
+                      <Bot size={15} color="var(--accent)" /> Local HTTP endpoint
+                      <span className={`pill ${mcp.http.running ? "ok" : "err"}`} style={{ marginLeft: "auto" }}>
+                        {mcp.http.running ? `on · port ${mcp.http.port}` : "off"}
+                      </span>
+                    </h5>
+                    <p>For any MCP client on this PC that supports Streamable HTTP. Only reachable from this computer, and only while Ember is open.</p>
+                    {mcp.http.running ? <CopyBox text={mcp.http.url} /> : <p style={{ color: "var(--danger)" }}>{mcp.http.error || "The HTTP server is turned off."}</p>}
+                    <div className="row" style={{ marginTop: 12 }}>
+                      <Switch on={!!s.config?.httpEnabled} onChange={(v) => s.setConfig({ httpEnabled: v })} />
+                      <span className="hint">Enabled</span>
+                      <div className="spacer" />
+                      <span className="hint">Port</span>
+                      <input
+                        className="text-input"
+                        style={{ width: 84 }}
+                        value={port}
+                        onChange={(e) => setPort(e.target.value.replace(/\D/g, ""))}
+                        onBlur={() => {
+                          const p = Number(port);
+                          if (p > 1023 && p < 65536 && p !== s.config?.httpPort) void s.setConfig({ httpPort: p });
+                        }}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="card" style={{ borderColor: tunnel?.state === "on" ? "var(--accent-line)" : undefined }}>
+                    <h5>
+                      <Globe size={15} color="var(--accent)" /> ChatGPT
+                      <span className={`pill ${tunnel?.state === "on" ? "accent" : tunnel?.state === "error" ? "err" : ""}`} style={{ marginLeft: "auto" }}>
+                        {tunnel?.state === "on" ? "tunnel live" : tunnel?.state === "starting" ? "starting…" : tunnel?.state === "error" ? "error" : "off"}
+                      </span>
+                    </h5>
+                    <p>
+                      ChatGPT only connects to servers on the internet. This opens a temporary Cloudflare tunnel to Ember. Anyone with the secret URL can reach your
+                      notes while it's on, so turn it off when you're done.
+                    </p>
+                    <div className="row" style={{ marginBottom: 12 }}>
+                      <Switch
+                        on={tunnel?.state === "on" || tunnel?.state === "starting"}
+                        disabled={!mcp.http.running}
+                        onChange={async (v) => {
+                          await api.setTunnel(v);
+                        }}
+                      />
+                      <span className="hint">Public tunnel</span>
+                    </div>
+                    {tunnel?.state === "on" && (
+                      <>
+                        <CopyBox text={tunnel.mcpUrl} />
+                        <p className="hint" style={{ marginTop: 10 }}>
+                          In ChatGPT: <b>Settings → Apps &amp; Connectors → Advanced → Developer mode</b>, then <b>Create</b> a connector with this URL and “No
+                          authentication”. The URL changes each time the tunnel starts.
+                        </p>
+                      </>
+                    )}
+                    {tunnel?.state === "error" && (
+                      <p className="hint" style={{ color: "var(--danger)", display: "flex", gap: 6 }}>
+                        <ShieldAlert size={14} style={{ flex: "none", marginTop: 2 }} /> {tunnel.error}
+                      </p>
+                    )}
+                    {!mcp.cloudflaredFound && tunnel?.state !== "error" && (
+                      <p className="hint">
+                        Needs <code>cloudflared</code>. Install it with <code>{isMac ? "brew install cloudflared" : "winget install Cloudflare.cloudflared"}</code>, then restart Ember.
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="card">
+                    <h5>
+                      <RefreshCw size={15} color="var(--accent)" /> Secret URL
+                    </h5>
+                    <p>Make a new secret for the HTTP and ChatGPT URLs. Clients using the old URL stop working. Claude Code and Codex over stdio aren't affected.</p>
+                    <button
+                      className="btn"
+                      onClick={async () => {
+                        if (!(await s.confirm("Make a new secret URL?", { message: "Anything connected through the HTTP URL or the ChatGPT tunnel has to be set up again.", confirmLabel: "Regenerate" }))) return;
+                        await api.regenToken();
+                        s.setConfig({});
+                        s.toast("New secret URL created", "ok");
+                      }}
+                    >
+                      <RefreshCw size={14} /> Regenerate
+                    </button>
+                  </div>
+
+                  <div className="card">
+                    <h5>
+                      <Sparkles size={15} color="var(--accent)" /> Try asking
+                    </h5>
+                    <p style={{ margin: 0 }}>
+                      “Look at every untagged image in my Ember vault and tag it.”
+                      <br />
+                      “What's in Doing on my Projects board?”
+                      <br />
+                      “Turn these meeting notes into cards on the Projects board.”
+                    </p>
+                  </div>
+                </>
+              )}
+
+              {tab === "Vault" && s.config && (
+                <>
+                  <div className="field">
+                    <label>Vault folder</label>
+                    <div className="code-copy" style={{ paddingRight: 12 }}>
+                      {s.config.vaultPath}
+                    </div>
+                  </div>
+                  <div className="row" style={{ flexWrap: "wrap", marginBottom: 18 }}>
+                    <button
+                      className="btn"
+                      onClick={async () => {
+                        const p = await api.pickFolder();
+                        if (!p) return;
+                        await s.setConfig({ vaultPath: p });
+                        await s.refresh();
+                        s.setView({ kind: "empty" });
+                        s.toast("Switched vault", "ok");
+                      }}
+                    >
+                      <FolderOpen size={14} /> Switch vault…
+                    </button>
+                    <button className="btn" onClick={() => api.openVaultFolder()}>
+                      <FolderOpen size={14} /> {isMac ? "Show in Finder" : "Show in Explorer"}
+                    </button>
+                    <button className="btn" onClick={() => api.openInObsidian()}>
+                      <ExternalLink size={14} /> Open in Obsidian
+                    </button>
+                  </div>
+                  <div className="card">
+                    <h5>Opening this vault in Obsidian</h5>
+                    <p style={{ margin: 0 }}>
+                      The first time, choose <b>Open folder as vault</b> in Obsidian and pick the folder above. After that, “Open in Obsidian” jumps straight to the note.
+                      Ember's rich blocks are saved as normal Markdown with a small hidden comment, so Obsidian shows them as plain images and links.
+                    </p>
+                  </div>
+                  <div className="card">
+                    <h5>Where things go</h5>
+                    <p style={{ margin: 0 }}>
+                      <b>attachments/</b>: images, sketches, PDFs and media
+                      <br />
+                      <b>Boards/</b>: Kanban boards and their cards
+                      <br />
+                      <b>.ember/</b>: image tags, pinned and recent notes
+                      <br />
+                      <b>.trash/</b>: deleted notes (same as Obsidian)
+                    </p>
+                  </div>
+                </>
+              )}
+
+              {tab === "Updates" && s.config && (
+                <>
+                  <div className="card" style={{ display: "flex", gap: 14, alignItems: "center" }}>
+                    <Logo size={52} tile />
+                    <div style={{ flex: 1 }}>
+                      <h5 style={{ fontSize: 15 }}>Ember</h5>
+                      <p style={{ margin: 0 }}>Version {version}</p>
+                    </div>
+                    <button className="btn" disabled={update.state === "checking" || update.state === "downloading"} onClick={() => api.checkForUpdates()}>
+                      <RefreshCw size={13} /> Check Now
+                    </button>
+                  </div>
+                  <div className="card">
+                    <div className="row">
+                      <div style={{ flex: 1 }}>
+                        <h5>Automatic updates</h5>
+                        <p style={{ margin: 0 }}>
+                          {isMac
+                            ? "Checks GitHub for new versions and offers the download when one is out."
+                            : "Downloads new versions in the background. They install the next time Ember restarts."}
+                        </p>
+                      </div>
+                      <Switch on={s.config.autoUpdate} onChange={(v) => s.setConfig({ autoUpdate: v })} />
+                    </div>
+                  </div>
+                  <p className="hint update-status" style={{ margin: "4px 4px 0" }}>
+                    {update.state === "checking" && "Checking for updates…"}
+                    {update.state === "none" && "Ember is up to date."}
+                    {update.state === "downloading" && `Downloading Ember ${update.version}… ${update.percent}%`}
+                    {update.state === "ready" && (
+                      <>
+                        Ember {update.version} is ready.{" "}
+                        <button className="btn primary" style={{ marginLeft: 8 }} onClick={() => api.installUpdate()}>
+                          Restart Now
+                        </button>
+                      </>
+                    )}
+                    {update.state === "available" && (
+                      <>
+                        Ember {update.version} is available.{" "}
+                        <button className="btn primary" style={{ marginLeft: 8 }} onClick={() => api.installUpdate()}>
+                          Download
+                        </button>
+                      </>
+                    )}
+                    {update.state === "unsupported" && "Updates work in the installed app. This copy runs from source, so update it with git or by rebuilding."}
+                    {update.state === "error" && <span style={{ color: "var(--danger)" }}>Couldn't check for updates: {update.error}</span>}
+                  </p>
+                </>
+              )}
+
+              {tab === "Shortcuts" && (
+                <div className="card shortcuts">
+                  {[
+                    [`${MOD}K`, "Search and commands"],
+                    [`${MOD}N`, "New note"],
+                    [`${MOD}\\`, "Show or hide the sidebar"],
+                    [`${MOD},`, "Settings"],
+                    ["/", "Insert a block"],
+                    ["[[", "Link to a note"],
+                    ["Space + drag", "Pan the whiteboard"],
+                    [`${MOD}scroll`, "Zoom the whiteboard"],
+                  ].map(([k, label]) => (
+                    <div className="row" key={label}>
+                      <span style={{ flex: 1 }}>{label}</span>
+                      <span className="keycap">{k}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </motion.aside>
+        </>
+      )}
+    </AnimatePresence>
+  );
+}
