@@ -50,6 +50,8 @@ On first launch Ember creates a new vault at `Documents\Ember Vault` with a Welc
 | **Focus mode** | `Ctrl+Shift+F` (or the ⤢ button on a note) hides the sidebar, tabs and top bar so only the note is left. `Esc` brings everything back. |
 | **Focus timer** | The timer button in the top bar starts a 25 minute focus session, then a 5 minute break, with a progress ring and a notification. Click to pause; right-click to restart, take a break or stop. |
 | **Random note** | `Ctrl+K` → "Open a random note" to rediscover something old. |
+| **Background themes** | Settings → Appearance: Glow, Contours (map lines that change with each page and follow your cursor or phone tilt), Winter (snow and fairy lights), Autumn, Halloween, Spring, Summer, Aurora, Night sky, Rain, Ocean and Synthwave. **Auto** follows the real season. Glow strength: Soft, Normal or Strong. |
+| **Phone tab bar** | On Android and narrow windows, a floating bar at the bottom: Notes, Today, Search, Boards, More. |
 | **Live sync** | Edits from Obsidian or an AI agent show up immediately in the open note or board. |
 
 Shortcuts: `Ctrl+K` search and commands · `Ctrl+N` new note · `Ctrl+T` new tab · `Ctrl+Shift+Space` quick capture (anywhere) · `Ctrl+\` sidebar · `Ctrl+,` settings.

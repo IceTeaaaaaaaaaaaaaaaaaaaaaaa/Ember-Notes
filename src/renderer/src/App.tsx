@@ -23,6 +23,7 @@ import { TemplatePicker } from "./components/TemplatePicker";
 import { HistoryPanel } from "./components/HistoryPanel";
 import { TagsView } from "./components/TagsView";
 import { TrashView } from "./components/TrashView";
+import { BottomNav } from "./components/BottomNav";
 import { applyAppearance, DEFAULT_APPEARANCE } from "./lib/theme";
 import { PLATFORM } from "./lib/platform";
 
@@ -179,6 +180,7 @@ export function App() {
     <Backdrop />
     <div className={`shell ${s.focus ? "focus-mode" : ""}`}>
     <TopBar />
+    <BottomNav />
     <div className="app">
       <AnimatePresence>
         {s.sidebarOpen && !s.focus && isNarrow && (

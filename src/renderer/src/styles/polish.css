@@ -548,3 +548,199 @@ html.platform-android:not(.platform-darwin) .toolbar {
 .platform-android .shell > .app {
   padding-bottom: calc(6px + env(safe-area-inset-bottom));
 }
+
+/* ---------- Settings: background theme picker ---------- */
+.scene-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 10px;
+}
+.scene-tile {
+  display: grid;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 12px;
+  text-align: center;
+}
+.scene-prev {
+  position: relative;
+  height: 62px;
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.2s ease;
+}
+.scene-tile:hover .scene-prev {
+  transform: translateY(-2px);
+}
+.scene-tile.on .scene-prev {
+  box-shadow: 0 0 0 2px var(--accent), 0 8px 22px -10px rgba(var(--accent-rgb), 0.9);
+}
+.scene-tile.on .scene-name {
+  color: var(--text);
+  font-weight: 600;
+}
+.scene-auto {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  padding: 1px 6px;
+  border-radius: 99px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.5);
+}
+
+/* =====================================================================
+   Revolut-inspired shapes: pill controls, bold display titles, round
+   buttons, softer cards. Applies on top of everything above.
+   ===================================================================== */
+.top-search {
+  height: 34px;
+  border-radius: 999px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+.btn {
+  border-radius: 999px;
+}
+.icon-btn,
+.tb-btn {
+  border-radius: 999px;
+}
+.seg-inline {
+  border-radius: 999px;
+  padding: 3px;
+}
+.seg-inline button {
+  border-radius: 999px;
+}
+.item {
+  border-radius: 12px;
+}
+.tb-title b {
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+.card {
+  border-radius: 22px;
+}
+.settings-win,
+.palette {
+  border-radius: 26px;
+}
+.palette input {
+  font-size: 17px;
+}
+.tab {
+  border-radius: 999px;
+}
+.kanban-card,
+.board-card {
+  border-radius: 16px;
+}
+.toast {
+  border-radius: 999px;
+}
+/* Big, bold note titles like Revolut's balance figure */
+.title-input,
+.ember-title {
+  font-weight: 760;
+  letter-spacing: -0.03em;
+}
+/* Round "quick action" chips for home and empty states */
+.soft-empty .btn {
+  height: 40px;
+  padding: 0 18px;
+  font-weight: 600;
+}
+
+/* ---------- Phone: floating pill tab bar at the bottom (Revolut style) ---------- */
+.bottom-nav {
+  display: none;
+}
+@media (max-width: 760px) {
+  .bottom-nav {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    z-index: 60;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    height: 64px;
+    padding: 6px;
+    border-radius: 999px;
+    background: rgba(18, 18, 20, 0.72);
+    backdrop-filter: blur(28px) saturate(170%);
+    -webkit-backdrop-filter: blur(28px) saturate(170%);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 18px 40px -16px rgba(0, 0, 0, 0.8);
+  }
+  html.light .bottom-nav {
+    background: rgba(255, 255, 255, 0.78);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06), 0 18px 40px -16px rgba(0, 0, 0, 0.25);
+  }
+  .bottom-nav button {
+    position: relative;
+    flex: 1;
+    height: 100%;
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: 2px;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: 10.5px;
+    font-weight: 600;
+  }
+  .bottom-nav button.on {
+    color: var(--text);
+  }
+  .bottom-nav .bn-pill {
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    background: rgba(var(--fg), 0.1);
+    z-index: -1;
+  }
+  .bottom-nav button svg {
+    width: 20px;
+    height: 20px;
+  }
+  /* leave room for the bar */
+  .app .content {
+    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* ---------- Animated themes show through the glass ---------- */
+html[data-scene]:not([data-scene="glow"]) .liquid {
+  backdrop-filter: blur(2.5px) saturate(140%);
+  -webkit-backdrop-filter: blur(2.5px) saturate(140%);
+}
+html[data-scene]:not([data-scene="glow"]):not(.light) .content {
+  background: rgba(0, 0, 0, 0.42);
+}
+html[data-scene]:not([data-scene="glow"]):not(.light) .sidebar {
+  background: rgba(0, 0, 0, 0.3);
+}
+html.light[data-scene]:not([data-scene="glow"]) .content {
+  background: rgba(255, 255, 255, 0.5);
+}
+html.light[data-scene]:not([data-scene="glow"]) .sidebar {
+  background: rgba(255, 255, 255, 0.38);
+}
+/* keep the writing area calm: a soft scrim right behind the text column */
+html[data-scene]:not([data-scene="glow"]):not(.light) .ember-editor {
+  background: radial-gradient(ellipse 70% 60% at 50% 40%, rgba(0, 0, 0, 0.35), transparent 75%);
+}

@@ -55,6 +55,8 @@ function loadConfig(): EmberConfig {
     trayOnClose: false,
     reminders: false,
     ocr: false,
+    scene: raw.scene || "auto",
+    glow: raw.glow ?? "normal",
   };
 }
 

@@ -23,6 +23,8 @@ export interface EmberConfig {
   trayOnClose: boolean; // closing the window keeps Ember running in the tray (reminders, capture)
   reminders: boolean; // notifications for due tasks
   ocr: boolean; // read text in images and PDFs for search
+  scene: string; // background theme: "auto" (follows the season) or a scene id from lib/scenes.ts
+  glow: "soft" | "normal" | "strong"; // strength of the background glow
 }
 
 export const CONFIG_DIR = process.env.EMBER_CONFIG_DIR ?? path.join(os.homedir(), ".ember");
@@ -60,6 +62,8 @@ export function loadConfigSync(): EmberConfig {
     trayOnClose: raw.trayOnClose ?? true,
     reminders: raw.reminders ?? true,
     ocr: raw.ocr ?? true,
+    scene: raw.scene || "auto",
+    glow: raw.glow ?? "normal",
   };
 }
 

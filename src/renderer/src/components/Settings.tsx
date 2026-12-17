@@ -8,6 +8,7 @@ import { Logo } from "./Logo";
 import { useUpdate } from "../lib/useUpdate";
 import { MOD, isMac } from "../lib/platform";
 import { ACCENTS, accentColor, isLight, ThemeMode } from "../lib/theme";
+import { SCENES, seasonFor, sceneInfo } from "../lib/scenes";
 
 function Seg<T extends string>({ value, options, onChange }: { value: T; options: { id: T; label: string; icon?: React.ReactNode }[]; onChange: (v: T) => void }) {
   return (
@@ -54,6 +55,36 @@ function Appearance() {
           ))}
         </div>
         <p style={{ margin: "10px 0 0" }}>Auto follows Windows' light or dark setting.</p>
+      </div>
+
+      <div className="card">
+        <h5>Background theme</h5>
+        <p style={{ margin: "0 0 12px" }}>The scene behind the glass. Auto follows the real season: snow in winter, blossoms in spring, sun in summer, leaves in autumn and bats around Halloween.</p>
+        <div className="scene-grid">
+          {[{ id: "auto", name: `Auto · ${sceneInfo(seasonFor()).name}`, preview: sceneInfo(seasonFor()).preview, blurb: "Changes with the season" }, ...SCENES].map((sc) => (
+            <button key={sc.id} className={`scene-tile ${(c.scene || "auto") === sc.id ? "on" : ""}`} title={sc.blurb} onClick={() => s.setConfig({ scene: sc.id })}>
+              <span className="scene-prev" style={{ background: sc.preview }}>
+                {sc.id === "auto" && <span className="scene-auto">AUTO</span>}
+              </span>
+              <span className="scene-name">{sc.name}</span>
+            </button>
+          ))}
+        </div>
+        <div className="row" style={{ marginTop: 16 }}>
+          <div style={{ flex: 1 }}>
+            <h5>Glow</h5>
+            <p style={{ margin: 0 }}>How bright the background light is.</p>
+          </div>
+          <Seg
+            value={c.glow ?? "normal"}
+            onChange={(v) => s.setConfig({ glow: v })}
+            options={[
+              { id: "soft", label: "Soft" },
+              { id: "normal", label: "Normal" },
+              { id: "strong", label: "Strong" },
+            ]}
+          />
+        </div>
       </div>
 
       <div className="card">

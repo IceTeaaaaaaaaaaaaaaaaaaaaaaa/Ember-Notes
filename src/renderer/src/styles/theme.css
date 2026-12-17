@@ -112,32 +112,39 @@ html.light .ember-editor [data-content-type="codeBlock"] pre {
 html:not(.light) body {
   background: #000;
 }
-html:not(.light) .backdrop {
-  background: #000;
-}
-html:not(.light) .backdrop .blob {
+/* Glow: three drifting lights in the theme's colors (--g1..--g3, set by Backdrop), scaled by
+   the Glow strength setting (--glow-k). The theme's animated layer is the canvas above them. */
+.backdrop .blob {
   opacity: 1 !important;
 }
-html:not(.light) .backdrop .b1 {
-  width: 820px;
-  height: 820px;
-  left: -220px;
-  top: 34%;
-  background: radial-gradient(circle, rgba(var(--glow-rgb), 0.22), rgba(var(--glow-rgb), 0.07) 38%, transparent 70%);
+html.light .backdrop .blob {
+  opacity: calc(0.55 * var(--glow-k, 1)) !important;
 }
-html:not(.light) .backdrop .b2 {
-  width: 700px;
-  height: 700px;
-  right: -160px;
-  top: -200px;
-  background: radial-gradient(circle, rgba(var(--glow-rgb), 0.18), rgba(var(--glow-rgb), 0.05) 38%, transparent 70%);
+.backdrop .b1 {
+  width: 900px;
+  height: 900px;
+  left: -240px;
+  top: 30%;
+  background: radial-gradient(circle, rgba(var(--g1), calc(0.36 * var(--glow-k, 1))), rgba(var(--g1), calc(0.12 * var(--glow-k, 1))) 38%, transparent 70%);
 }
-html:not(.light) .backdrop .b3 {
-  width: 640px;
-  height: 640px;
-  right: 22%;
-  bottom: -260px;
-  background: radial-gradient(circle, rgba(255, 122, 26, 0.15), rgba(255, 122, 26, 0.04) 38%, transparent 70%);
+.backdrop .b2 {
+  width: 780px;
+  height: 780px;
+  right: -180px;
+  top: -220px;
+  background: radial-gradient(circle, rgba(var(--g2), calc(0.3 * var(--glow-k, 1))), rgba(var(--g2), calc(0.09 * var(--glow-k, 1))) 38%, transparent 70%);
+}
+.backdrop .b3 {
+  width: 720px;
+  height: 720px;
+  right: 20%;
+  bottom: -280px;
+  background: radial-gradient(circle, rgba(var(--g3), calc(0.26 * var(--glow-k, 1))), rgba(var(--g3), calc(0.07 * var(--glow-k, 1))) 38%, transparent 70%);
+}
+.backdrop .scene-canvas {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
 html:not(.light) .sidebar,
 html:not(.light) .platform-darwin .sidebar {
