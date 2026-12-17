@@ -35,8 +35,12 @@ export function countWords(md: string): number {
   return (text.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) ?? []).length;
 }
 
-export function NoteView({ path }: { path: string }) {
+export function NoteView({ path, pane = "main" }: { path: string; pane?: "main" | "split" }) {
   const s = useStore();
+  const paneRef = useRef(pane);
+  paneRef.current = pane;
+  const activePaneRef = useRef(s.activePane);
+  activePaneRef.current = s.activePane;
   const [note, setNote] = useState<Note | null>(null);
   const [initial, setInitial] = useState<EmberPartialBlock[] | undefined>(undefined);
   const [error, setError] = useState("");
@@ -175,12 +179,33 @@ export function NoteView({ path }: { path: string }) {
     }
   }, [note]);
 
-  // Wiki-link clicks inside the editor.
+  // Templates inserted from the / menu land in the note that's in use.
   useEffect(() => {
-    const onLink = (e: Event) => void s.openLink((e as CustomEvent).detail as string);
-    window.addEventListener("ember:open-link", onLink);
-    return () => window.removeEventListener("ember:open-link", onLink);
-  }, [s]);
+    const onInsert = async (e: Event) => {
+      const ed = editorRef.current;
+      if (!ed || activePaneRef.current !== paneRef.current) return;
+      const blocks = markdownToBlocks(getConverter(), (e as CustomEvent).detail as string, await makeResolver());
+      if (!blocks.length) return;
+      const cur = ed.getTextCursorPosition().block;
+      const empty = Array.isArray(cur.content) && cur.content.length === 0;
+      if (empty) ed.replaceBlocks([cur], blocks as never);
+      else ed.insertBlocks(blocks as never, cur, "after");
+      onChange();
+    };
+    // A version was restored: show it without the "changed outside Ember" notice.
+    const onReload = (e: Event) => {
+      if ((e as CustomEvent).detail !== pathRef.current) return;
+      if (timer.current) (clearTimeout(timer.current), (timer.current = null));
+      void load({ keepEditor: true });
+    };
+    window.addEventListener("ember:insert-template", onInsert);
+    window.addEventListener("ember:reload-note", onReload);
+    return () => {
+      window.removeEventListener("ember:insert-template", onInsert);
+      window.removeEventListener("ember:reload-note", onReload);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [load]);
 
   const rename = async () => {
     if (!note) return;
@@ -197,7 +222,7 @@ export function NoteView({ path }: { path: string }) {
       }
       const meta = await api.moveNote(note.path, (note.folder ? note.folder + "/" : "") + clean + ".md");
       renamedTo.current = meta.path;
-      s.renameCurrent(meta.path);
+      s.renameCurrent(meta.path, note.path);
       await s.refresh();
     } catch (e) {
       s.toast(errText(e), "err");
@@ -283,7 +308,7 @@ export function NoteView({ path }: { path: string }) {
           </div>
         )}
       </div>
-      <ImageEditor />
+      {pane === "main" && <ImageEditor />}
     </div>
   );
 }

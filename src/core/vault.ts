@@ -3,6 +3,9 @@
 import { promises as fs, existsSync } from "node:fs";
 import path from "node:path";
 import matter from "gray-matter";
+import { NoteHistory } from "./history.js";
+import { searchAttachmentText } from "./textIndex.js";
+import { cardStarter, BoardPreset } from "./templates.js";
 
 export interface NoteMeta {
   path: string; // vault-relative, forward slashes, e.g. "Projects/Idea.md"
@@ -23,6 +26,10 @@ export interface SearchHit {
   title: string;
   snippet: string;
   score: number;
+  /** set when the text was found inside an image or PDF rather than a note */
+  kind?: "image" | "pdf";
+  /** for image/PDF hits: a note that shows the file, if any */
+  notePath?: string;
 }
 
 export interface AttachmentMeta {
@@ -51,6 +58,10 @@ export interface BoardCard {
   cover?: string;
   /** checklist progress, when the note has tasks */
   tasks?: { done: number; total: number };
+  due?: string;
+  priority?: string;
+  type?: string;
+  place?: string;
 }
 
 // ---------- whiteboards (JSON Canvas, the format Obsidian Canvas uses) ----------
@@ -110,7 +121,7 @@ export interface VaultState {
 
 export const ATTACHMENTS_DIR = "attachments";
 export const BOARDS_DIR = "Boards";
-const EMBER_DIR = ".ember";
+export const EMBER_DIR = ".ember";
 const TRASH_DIR = ".trash";
 
 const IMAGE_EXT = new Set([".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".bmp", ".avif"]);
@@ -183,9 +194,11 @@ const toPosix = (p: string) => p.split(path.sep).join("/");
 export class Vault {
   readonly root: string;
   private mediaCache: Record<string, MediaInfo> | null = null;
+  readonly history: NoteHistory;
 
   constructor(root: string) {
     this.root = path.resolve(root);
+    this.history = new NoteHistory(this);
   }
 
   // ---------- paths ----------
@@ -313,10 +326,16 @@ export class Vault {
     };
   }
 
-  async writeNote(rel: string, content: string): Promise<NoteMeta> {
+  /** Writes a note. The previous text is kept in version history (at most one snapshot every few
+   *  minutes while typing; `snapshot: "always"` for agent edits and restores). */
+  async writeNote(rel: string, content: string, opts: { snapshot?: "auto" | "always" | "never" } = {}): Promise<NoteMeta> {
     const p = this.normalizeNotePath(rel);
     const full = this.abs(p);
     await fs.mkdir(path.dirname(full), { recursive: true });
+    if (opts.snapshot !== "never" && existsSync(full)) {
+      const prev = await fs.readFile(full, "utf8").catch(() => null);
+      if (prev !== null && prev !== content && prev.trim()) await this.history.snapshot(p, prev, opts.snapshot === "always").catch(() => {});
+    }
     const tmp = full + ".ember-tmp";
     await fs.writeFile(tmp, content, "utf8");
     await fs.rename(tmp, full);
@@ -343,20 +362,20 @@ export class Vault {
     return this.writeNote(candidate, content);
   }
 
-  async appendToNote(rel: string, text: string): Promise<NoteMeta> {
+  async appendToNote(rel: string, text: string, opts: { snapshot?: "auto" | "always" } = {}): Promise<NoteMeta> {
     const note = await this.readNote(rel);
     const sep = note.content.endsWith("\n") || note.content === "" ? "" : "\n";
-    return this.writeNote(note.path, note.content + sep + text + (text.endsWith("\n") ? "" : "\n"));
+    return this.writeNote(note.path, note.content + sep + text + (text.endsWith("\n") ? "" : "\n"), opts);
   }
 
   /** Exact find/replace inside one note. Fails unless `find` occurs exactly once (or all=true). */
-  async editNote(rel: string, find: string, replace: string, all = false): Promise<NoteMeta> {
+  async editNote(rel: string, find: string, replace: string, all = false, opts: { snapshot?: "auto" | "always" } = {}): Promise<NoteMeta> {
     const note = await this.readNote(rel);
     const count = note.content.split(find).length - 1;
     if (count === 0) throw new Error("Text to replace was not found in the note.");
     if (count > 1 && !all) throw new Error(`Text occurs ${count} times; pass all=true or include more context.`);
     const next = all ? note.content.split(find).join(replace) : note.content.replace(find, () => replace);
-    return this.writeNote(note.path, next);
+    return this.writeNote(note.path, next, opts);
   }
 
   /** Moves to the vault's .trash folder, the same place Obsidian's "local trash" uses. */
@@ -395,6 +414,7 @@ export class Vault {
       }
     }
     await this.rewriteCanvasRefs(src.path, dest);
+    await this.history.move(src.path, dest).catch(() => {});
     await this.updateState((s) => ({
       pinned: s.pinned.map((p) => (p === src.path ? dest : p)),
       recent: s.recent.map((p) => (p === src.path ? dest : p)),
@@ -472,6 +492,7 @@ export class Vault {
           : text.slice(0, 140).replace(/\s+/g, " ");
       hits.push({ path: meta.path, title: meta.title, snippet, score });
     }
+    for (const h of await searchAttachmentText(this, terms)) hits.push(h);
     return hits.sort((a, b) => b.score - a.score).slice(0, limit);
   }
 
@@ -652,11 +673,11 @@ export class Vault {
     return out.sort((a, b) => a.name.localeCompare(b.name));
   }
 
-  async createBoard(name: string, columns: string[] = ["Ideas", "Doing", "Done"]): Promise<Board> {
+  async createBoard(name: string, columns: string[] = ["Ideas", "Doing", "Done"], cards?: string): Promise<Board> {
     const clean = sanitizeName(name);
     const p = `${BOARDS_DIR}/${clean}.md`;
     if (existsSync(this.abs(p))) throw new Error(`A board named "${clean}" already exists.`);
-    await this.writeNote(p, matter.stringify("", { "ember-board": true, columns }));
+    await this.writeNote(p, matter.stringify("", { "ember-board": true, columns, ...(cards ? { "ember-cards": cards } : {}) }));
     await this.renderBoardNote(clean);
     return this.getBoard(clean);
   }
@@ -700,6 +721,7 @@ export class Vault {
         tags,
         ...(cover ? { cover } : {}),
         ...(done + open ? { tasks: { done, total: done + open } } : {}),
+        ...cardProps(parsed.data),
       });
     }
     for (const c of Object.keys(cards)) cards[c].sort((x, y) => x.order - y.order || x.title.localeCompare(y.title));
@@ -727,7 +749,10 @@ export class Vault {
     const b = await this.getBoard(boardName);
     const col = column && b.columns.includes(column) ? column : b.columns[0];
     const order = (b.cards[col]?.length ?? 0) * 10;
-    const meta = await this.createNote(title, matter.stringify(body ? body + "\n" : "", { board: b.name, status: col, order }), `${BOARDS_DIR}/${b.name}`);
+    const kind = (await this.readNote(b.path)).frontmatter["ember-cards"] as BoardPreset["cards"];
+    const starter = cardStarter(kind);
+    const text = body || starter.body;
+    const meta = await this.createNote(title, matter.stringify(text ? text.replace(/\n*$/, "\n") : "", { board: b.name, status: col, order, ...starter.props }), `${BOARDS_DIR}/${b.name}`);
     await this.renderBoardNote(b.name);
     return meta;
   }
@@ -888,6 +913,13 @@ export class Vault {
       await fs.writeFile(full, text.split(needle).join(JSON.stringify(to)), "utf8");
     }
   }
+}
+
+function cardProps(d: Record<string, unknown>): Partial<BoardCard> {
+  const out: Partial<BoardCard> = {};
+  if (d.due) out.due = d.due instanceof Date ? d.due.toISOString().slice(0, 10) : String(d.due);
+  for (const k of ["priority", "type", "place"] as const) if (d[k]) out[k] = String(d[k]);
+  return out;
 }
 
 function asColumns(v: unknown): string[] {

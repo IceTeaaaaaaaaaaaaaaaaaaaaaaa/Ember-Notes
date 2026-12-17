@@ -37,6 +37,7 @@ export function Dialog() {
                 style={{ width: "100%" }}
                 autoFocus
                 value={value}
+                type={d.inputType ?? "text"}
                 placeholder={d.placeholder}
                 onChange={(e) => setValue(e.target.value)}
                 onFocus={(e) => e.target.select()}

@@ -1,8 +1,9 @@
 // Unified macOS-style toolbar above the content: title, view controls and actions.
 import { createPortal } from "react-dom";
 import { useEffect, useState, ReactNode } from "react";
-import { Pin, ExternalLink, Trash2, FolderOpen, MoreHorizontal, ListTree, Link2, Copy, Heading } from "lucide-react";
-import { useStore } from "../store";
+import { Pin, ExternalLink, Trash2, FolderOpen, MoreHorizontal, ListTree, Link2, Copy, Heading, History, FileDown, Globe, LayoutTemplate, Columns2, SquarePlus } from "lucide-react";
+import { useStore, errText } from "../store";
+import { noteToHtml } from "../lib/exporter";
 import { api } from "../api";
 import { openMenu } from "./ContextMenu";
 
@@ -18,12 +19,39 @@ export function Toolbar() {
   const notePath = s.view.kind === "note" ? s.view.path : null;
   const pinned = notePath ? s.vaultState.pinned.includes(notePath) : false;
   const parts = notePath ? notePath.replace(/\.md$/, "").split("/") : [];
-  const title = s.view.kind === "note" ? parts[parts.length - 1] : s.view.kind === "board" ? s.view.name : "";
-  const sub = s.view.kind === "note" ? parts.slice(0, -1).join(" › ") || s.vaultName : s.view.kind === "board" ? "Board" : "";
+  const title = s.view.kind === "note" ? parts[parts.length - 1] : s.view.kind === "board" ? s.view.name : s.view.kind === "graph" ? "Graph" : s.view.kind === "calendar" ? "Calendar" : "";
+  const sub = s.view.kind === "note" ? parts.slice(0, -1).join(" › ") || s.vaultName : s.view.kind === "board" ? "Board" : s.view.kind === "graph" ? "Notes and their links" : s.view.kind === "calendar" ? "Daily notes and due dates" : "";
+  const exportAs = async (format: "pdf" | "html") => {
+    if (!notePath) return;
+    try {
+      const { html, title: t } = await noteToHtml(notePath);
+      const out = await api.exportDoc(html, t, format);
+      if (out) s.toast(`Exported ${format === "pdf" ? "PDF" : "web page"}`, "ok");
+    } catch (e) {
+      s.toast(`Export failed: ${errText(e)}`, "err");
+    }
+  };
 
   const more = (e: React.MouseEvent) => {
     if (!notePath) return;
     openMenu(e, [
+      { label: "Version history", icon: <History size={15} />, onClick: () => s.setHistoryFor(notePath) },
+      "sep",
+      { label: "Open in new tab", icon: <SquarePlus size={15} />, onClick: () => s.openInNewTab({ kind: "note", path: notePath }) },
+      { label: "Open in split view", icon: <Columns2 size={15} />, onClick: () => s.openInSplit({ kind: "note", path: notePath }) },
+      "sep",
+      { label: "Export as PDF", icon: <FileDown size={15} />, onClick: () => exportAs("pdf") },
+      { label: "Export as web page", icon: <Globe size={15} />, onClick: () => exportAs("html") },
+      {
+        label: "Save as template",
+        icon: <LayoutTemplate size={15} />,
+        onClick: async () => {
+          await api.saveAsTemplate(notePath);
+          await s.refresh();
+          s.toast(`“${title}” is now a template`, "ok");
+        },
+      },
+      "sep",
       {
         label: "Copy link",
         icon: <Link2 size={15} />,

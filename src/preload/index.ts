@@ -58,6 +58,26 @@ const channels = [
   "update:status",
   "update:check",
   "update:install",
+  "history:list",
+  "history:read",
+  "history:diff",
+  "history:restore",
+  "templates:list",
+  "templates:presets",
+  "templates:saveAs",
+  "daily:ensure",
+  "daily:forDate",
+  "graph:get",
+  "due:list",
+  "clip:url",
+  "roblox:asset",
+  "index:status",
+  "index:run",
+  "capture:save",
+  "capture:close",
+  "capture:open",
+  "capture:shortcut",
+  "export:save",
 ] as const;
 
 const api: Record<string, unknown> = {};
@@ -66,6 +86,10 @@ api.onVaultChanged = on("vault:changed");
 api.onMcpStatus = on("mcp:status");
 api.onMcpActivity = on("mcp:activity");
 api.onUpdateStatus = on("update:status");
+api.onNavOpen = on("nav:open");
+api.onToast = on("toast");
+api.onIndexStatus = on("index:status");
+api.onCaptureShow = on("capture:show");
 api.platform = process.platform;
 api.pathForFile = (f: File) => webUtils.getPathForFile(f);
 

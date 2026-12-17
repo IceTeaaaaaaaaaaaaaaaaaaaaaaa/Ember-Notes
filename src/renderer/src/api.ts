@@ -1,6 +1,26 @@
 // Typed wrapper around the preload bridge.
 import type { NoteMeta, Note, SearchHit, AttachmentMeta, MediaInfo, Board, VaultState, Whiteboard, Canvas, CanvasNode, CanvasEdge, CanvasSide, BoardCard } from "../../core/vault";
 import type { EmberConfig } from "../../core/config";
+import type { TemplateDef, BoardPreset } from "../../core/templates";
+import type { DueItem, GraphData } from "../../core/planner";
+import type { HistoryEntry, DiffLine } from "../../core/history";
+
+export type { TemplateDef, BoardPreset, DueItem, GraphData, HistoryEntry, DiffLine };
+export type Template = TemplateDef & { path?: string };
+export interface RobloxAsset {
+  id: string;
+  name: string;
+  type: string;
+  creator: string;
+  description: string;
+  thumb: string;
+}
+export interface IndexStatus {
+  running: boolean;
+  done: number;
+  total: number;
+  indexed: number;
+}
 
 export type { NoteMeta, Note, SearchHit, AttachmentMeta, MediaInfo, Board, VaultState, EmberConfig, Whiteboard, Canvas, CanvasNode, CanvasEdge, CanvasSide, BoardCard };
 
@@ -34,6 +54,10 @@ type Raw = Record<string, (...a: unknown[]) => Promise<unknown>> & {
   onMcpActivity: (cb: (c: { kind: string; paths: string[] }) => void) => () => void;
   pathForFile: (f: File) => string;
   onUpdateStatus: (cb: (s: UpdateState) => void) => () => void;
+  onNavOpen: (cb: (path: string) => void) => () => void;
+  onToast: (cb: (t: { text: string; icon?: "ai" | "ok" | "err" | "info" }) => void) => () => void;
+  onIndexStatus: (cb: (s: IndexStatus) => void) => () => void;
+  onCaptureShow: (cb: () => void) => () => void;
 };
 const raw = (window as unknown as { ember: Raw }).ember;
 const call = <T,>(ch: string, ...a: unknown[]) => raw[ch](...a) as Promise<T>;
@@ -65,7 +89,7 @@ export const api = {
   mediaUsage: (p: string) => call<string[]>("media:usage", p),
   listBoards: () => call<{ name: string; path: string; columns: string[] }[]>("boards:list"),
   getBoard: (n: string) => call<Board>("boards:get", n),
-  createBoard: (n: string, cols?: string[]) => call<Board>("boards:create", n, cols),
+  createBoard: (n: string, cols?: string[], cards?: string) => call<Board>("boards:create", n, cols, cards),
   addCard: (b: string, t: string, c?: string) => call<NoteMeta>("boards:addCard", b, t, c),
   moveCard: (note: string, b: string, c: string, i?: number) => call<Board>("boards:moveCard", note, b, c, i),
   setColumns: (b: string, cols: string[]) => call<Board>("boards:setColumns", b, cols),
@@ -88,6 +112,30 @@ export const api = {
   updateStatus: () => call<UpdateState>("update:status"),
   checkForUpdates: () => call<void>("update:check"),
   installUpdate: () => call<void>("update:install"),
+  historyList: (p: string) => call<HistoryEntry[]>("history:list", p),
+  historyRead: (p: string, id: string) => call<string>("history:read", p, id),
+  historyDiff: (p: string, id: string) => call<DiffLine[]>("history:diff", p, id),
+  historyRestore: (p: string, id: string) => call<NoteMeta>("history:restore", p, id),
+  listTemplates: () => call<Template[]>("templates:list"),
+  boardPresets: () => call<BoardPreset[]>("templates:presets"),
+  saveAsTemplate: (p: string) => call<string>("templates:saveAs", p),
+  ensureDaily: (offsetDays = 0) => call<string>("daily:ensure", offsetDays),
+  dailyFor: (iso: string) => call<string>("daily:forDate", iso),
+  graph: () => call<GraphData>("graph:get"),
+  dueList: () => call<DueItem[]>("due:list"),
+  clipUrl: (url: string) => call<string>("clip:url", url),
+  robloxAsset: (id: string) => call<RobloxAsset>("roblox:asset", id),
+  indexStatus: () => call<IndexStatus>("index:status"),
+  runIndex: () => call<void>("index:run"),
+  captureSave: (text: string) => call<string | null>("capture:save", text),
+  captureClose: () => call<void>("capture:close"),
+  captureOpen: () => call<void>("capture:open"),
+  captureShortcut: () => call<{ wanted: string; active: string }>("capture:shortcut"),
+  exportDoc: (html: string, name: string, format: "pdf" | "html", landscape = false) => call<string | null>("export:save", html, name, format, landscape),
+  onNavOpen: raw.onNavOpen,
+  onToast: raw.onToast,
+  onIndexStatus: raw.onIndexStatus,
+  onCaptureShow: raw.onCaptureShow,
   onUpdateStatus: raw.onUpdateStatus,
   onVaultChanged: raw.onVaultChanged,
   onMcpStatus: raw.onMcpStatus,

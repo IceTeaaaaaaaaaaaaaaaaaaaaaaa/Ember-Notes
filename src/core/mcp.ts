@@ -148,7 +148,7 @@ export function createMcpServer(vault: Vault, opts: McpOptions = {}): McpServer 
       annotations: { destructiveHint: true },
     },
     wrap(async ({ path: p, content }) => {
-      const meta = await vault.writeNote(p, content);
+      const meta = await vault.writeNote(p, content, { snapshot: "always" });
       changed("notes", meta.path);
       return json({ written: meta.path });
     }),
@@ -162,7 +162,7 @@ export function createMcpServer(vault: Vault, opts: McpOptions = {}): McpServer 
       inputSchema: { path: z.string(), content: z.string() },
     },
     wrap(async ({ path: p, content }) => {
-      const meta = await vault.appendToNote(p, content);
+      const meta = await vault.appendToNote(p, content, { snapshot: "always" });
       changed("notes", meta.path);
       return json({ appended: meta.path });
     }),
@@ -176,7 +176,7 @@ export function createMcpServer(vault: Vault, opts: McpOptions = {}): McpServer 
       inputSchema: { path: z.string(), find: z.string().min(1), replace: z.string(), all: z.boolean().optional() },
     },
     wrap(async ({ path: p, find, replace, all }) => {
-      const meta = await vault.editNote(p, find, replace, all ?? false);
+      const meta = await vault.editNote(p, find, replace, all ?? false, { snapshot: "always" });
       changed("notes", meta.path);
       return json({ edited: meta.path });
     }),

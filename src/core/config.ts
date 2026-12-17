@@ -18,6 +18,11 @@ export interface EmberConfig {
   accent: string; // preset id (orange, blue…) or #rrggbb
   editorSize: "small" | "medium" | "large";
   editorWidth: "narrow" | "normal" | "wide";
+  quickCapture: boolean; // global shortcut opens the capture box
+  captureShortcut: string; // Electron accelerator
+  trayOnClose: boolean; // closing the window keeps Ember running in the tray (reminders, capture)
+  reminders: boolean; // notifications for due tasks
+  ocr: boolean; // read text in images and PDFs for search
 }
 
 export const CONFIG_DIR = process.env.EMBER_CONFIG_DIR ?? path.join(os.homedir(), ".ember");
@@ -50,6 +55,11 @@ export function loadConfigSync(): EmberConfig {
     accent: raw.accent ?? "orange",
     editorSize: raw.editorSize ?? "medium",
     editorWidth: raw.editorWidth ?? "normal",
+    quickCapture: raw.quickCapture ?? true,
+    captureShortcut: raw.captureShortcut || "CommandOrControl+Shift+Space",
+    trayOnClose: raw.trayOnClose ?? true,
+    reminders: raw.reminders ?? true,
+    ocr: raw.ocr ?? true,
   };
 }
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Copy, Check, Bot, Globe, Terminal, FolderOpen, ExternalLink, RefreshCw, Sparkles, ShieldAlert, Archive, Download, Keyboard, X, Palette, Moon, Sun, Monitor, Plus } from "lucide-react";
+import { Copy, Check, Bot, Globe, Terminal, FolderOpen, ExternalLink, RefreshCw, Sparkles, ShieldAlert, Archive, Download, Keyboard, X, Palette, Moon, Sun, Monitor, Plus, Zap, ScanText } from "lucide-react";
+import type { IndexStatus } from "../api";
 import { useStore } from "../store";
 import { api } from "../api";
 import { Logo } from "./Logo";
@@ -139,8 +140,134 @@ function Switch({ on, onChange, disabled }: { on: boolean; onChange: (v: boolean
   );
 }
 
+const CLIP_BOOKMARKLET = "javascript:location.href='ember-notes://clip?url='+encodeURIComponent(location.href)";
+const SHORTCUTS = ["CommandOrControl+Shift+Space", "CommandOrControl+Alt+N", "Alt+Shift+Space", "CommandOrControl+Alt+Space"];
+const prettyKey = (k: string) => k.replace("CommandOrControl", isMac ? "⌘" : "Ctrl").replace(/\+/g, isMac ? "" : "+");
+
+function CaptureTab() {
+  const s = useStore();
+  const c = s.config;
+  const [keys, setKeys] = useState<{ wanted: string; active: string } | null>(null);
+  useEffect(() => {
+    const t = setTimeout(() => void api.captureShortcut().then(setKeys), 150);
+    return () => clearTimeout(t);
+  }, [c?.captureShortcut, c?.quickCapture]);
+  if (!c) return null;
+  return (
+    <>
+      <div className="card">
+        <div className="row">
+          <div style={{ flex: 1 }}>
+            <h5>Quick capture</h5>
+            <p style={{ margin: 0 }}>Press the shortcut anywhere, even with Ember in the tray. What you type is added to today's daily note with the time.</p>
+          </div>
+          <Switch on={c.quickCapture} onChange={(v) => s.setConfig({ quickCapture: v })} />
+        </div>
+        {c.quickCapture && (
+          <div className="row" style={{ marginTop: 10 }}>
+            <span style={{ flex: 1 }}>Shortcut</span>
+            <Seg value={c.captureShortcut} options={SHORTCUTS.map((k) => ({ id: k, label: prettyKey(k) }))} onChange={(v) => s.setConfig({ captureShortcut: v })} />
+          </div>
+        )}
+        {c.quickCapture && keys && keys.active !== keys.wanted && (
+          <p className="hint" style={{ margin: "8px 0 0", color: "var(--danger)" }}>
+            {prettyKey(keys.wanted)} is already used by another app
+            {keys.active ? `, so Quick capture is on ${prettyKey(keys.active)} for now.` : " and no other choice was free."}
+          </p>
+        )}
+      </div>
+      {!isMac && (
+        <div className="card">
+          <div className="row">
+            <div style={{ flex: 1 }}>
+              <h5>Keep running in the tray</h5>
+              <p style={{ margin: 0 }}>Closing the window keeps Ember in the system tray so reminders and Quick capture still work. Quit from the tray icon.</p>
+            </div>
+            <Switch on={c.trayOnClose} onChange={(v) => s.setConfig({ trayOnClose: v })} />
+          </div>
+        </div>
+      )}
+      <div className="card">
+        <div className="row">
+          <div style={{ flex: 1 }}>
+            <h5>Reminders</h5>
+            <p style={{ margin: 0 }}>
+              A notification for checklist items with a date (<code>📅 2026-12-20</code>, at 9:00) or a time (<code>⏰ 14:30</code>), and for cards with a due date. Add them
+              with <code>/due</code> or <code>/reminder</code>.
+            </p>
+          </div>
+          <Switch on={c.reminders} onChange={(v) => s.setConfig({ reminders: v })} />
+        </div>
+      </div>
+    </>
+  );
+}
+
+function WebSearchTab() {
+  const s = useStore();
+  const c = s.config;
+  const [st, setSt] = useState<IndexStatus | null>(null);
+  useEffect(() => {
+    void api.indexStatus().then(setSt);
+    return api.onIndexStatus(setSt);
+  }, []);
+  if (!c) return null;
+  return (
+    <>
+      <div className="card">
+        <div className="row">
+          <div style={{ flex: 1 }}>
+            <h5>Search text inside images and PDFs</h5>
+            <p style={{ margin: 0 }}>
+              Ember reads screenshots, photos and PDFs on this computer (nothing is uploaded), so search finds a photographed receipt or a line in a PDF.
+            </p>
+          </div>
+          <Switch on={c.ocr} onChange={(v) => s.setConfig({ ocr: v })} />
+        </div>
+        {c.ocr && st && (
+          <div className="row" style={{ marginTop: 10 }}>
+            <ScanText size={15} />
+            <span style={{ flex: 1 }}>
+              {st.running ? `Reading files… ${st.done} of ${st.total}` : `${st.indexed} file${st.indexed === 1 ? "" : "s"} with searchable text`}
+            </span>
+            <button className="btn" disabled={st.running} onClick={() => api.runIndex()}>
+              <RefreshCw size={13} /> Check for new files
+            </button>
+          </div>
+        )}
+      </div>
+      <div className="card">
+        <h5>Web clipper</h5>
+        <p>
+          Paste a link into search (<span className="keycap">{MOD}K</span>) and choose <b>Clip this page</b>, or add a button to your browser: make a new bookmark and use this as its
+          address. Clicking it on any page saves the article to <b>Clippings</b>, with its images.
+        </p>
+        <div className="row">
+          <code className="mono-box" style={{ flex: 1 }}>
+            {CLIP_BOOKMARKLET}
+          </code>
+          <button
+            className="btn"
+            onClick={() => {
+              void navigator.clipboard.writeText(CLIP_BOOKMARKLET);
+              s.toast("Copied the bookmark address", "ok");
+            }}
+          >
+            <Copy size={13} /> Copy
+          </button>
+        </div>
+        <p className="hint" style={{ marginTop: 8 }}>
+          The first time, your browser asks whether to open Ember. Works with the installed app.
+        </p>
+      </div>
+    </>
+  );
+}
+
 const TABS = [
   { id: "Appearance", icon: Palette },
+  { id: "Capture", icon: Zap },
+  { id: "Web & search", icon: Globe },
   { id: "Connect AI", icon: Bot },
   { id: "Vault", icon: Archive },
   { id: "Updates", icon: Download },
@@ -209,6 +336,8 @@ export function Settings() {
             </div>
             <div className="sheet-body">
               {tab === "Appearance" && <Appearance />}
+              {tab === "Capture" && <CaptureTab />}
+              {tab === "Web & search" && <WebSearchTab />}
               {tab === "Connect AI" && mcp && (
                 <>
                   <p className="hint" style={{ margin: "6px 2px 16px" }}>
@@ -449,6 +578,14 @@ export function Settings() {
                     [`${MOD},`, "Settings"],
                     [`${MOD}Shift+D`, "Today's note"],
                     [`${MOD}Shift+L`, "Light / dark mode"],
+                    [s.config ? prettyKey(s.config.captureShortcut) : "", "Quick capture (from any app)"],
+                    [`${MOD}T / ${MOD}W`, "New tab / close tab"],
+                    [`${MOD}Tab`, "Next tab"],
+                    [`${MOD}Shift+\\`, "Split view"],
+                    [`${MOD}Shift+G`, "Graph"],
+                    [`${MOD}Shift+C`, "Calendar"],
+                    [`${MOD}Shift+H`, "Version history"],
+                    [`${MOD}click`, "Open in a new tab"],
                     ["Alt+← / Alt+→", "Back / forward"],
                     ["/", "Insert a block"],
                     ["[[", "Link to a note"],

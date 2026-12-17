@@ -34,9 +34,19 @@ On first launch Ember creates a new vault at `Documents\Ember Vault` with a Welc
 | **Daily notes** | `Ctrl+Shift+D` (or the calendar button) opens today's note in `Daily/`, creating it if needed. "Open yesterday's note" is in the palette. |
 | **Navigation** | Back and forward through what you opened: top-bar arrows, `Alt+←`/`Alt+→` or the mouse's side buttons. Each note has an **Outline** of its headings, a word count, **Copy link** and **Duplicate**. |
 | **Appearance** | Dark, light or automatic (follows the system) — `Ctrl+Shift+L` flips it. Pick an accent color (9 Apple colors or any custom color); it tints buttons, links, selection and the background glow. Text size and page width for notes. |
+| **Templates** | Pick a template when you make a note (top-bar button, folder menu or `Ctrl+K`), or type `/template` to insert one. Built in: Daily note, Meeting, Project, Weekly review, Journal, Book notes, Homework, Class notes, Exam prep, Game design doc, Level design, Update log, Bug report, Recipe, Trip plan, Workout and Shopping list. Save any note as your own template (⋯ → Save as template); it lives in `Templates/` and can replace a built-in. Today's note uses the "Daily note" template. |
+| **Tabs & split view** | Keep notes open as tabs (`Ctrl+T`, `Ctrl+W`, `Ctrl+Tab`, `Ctrl+1–9`; Ctrl+click or middle-click opens in a new tab). Drag a tab or note to the right edge, or press `Ctrl+Shift+\`, to read and write two notes side by side. |
+| **Graph** | A map of your notes and their `[[links]]` (`Ctrl+Shift+G`). Drag, zoom, highlight by name, hide orphans; click a dot to open the note. |
+| **Version history** | Ember keeps snapshots as you write, and always before an AI agent changes a note over MCP. ⋯ → Version history (`Ctrl+Shift+H`) shows what changed and restores any version. Stored in `.ember/history`. |
+| **Due dates & reminders** | `/due` or `/reminder` adds `📅 2026-05-02 ⏰ 14:00` to a checklist item (Obsidian Tasks style). Board cards get due dates, priority, type and place from their menu. You get a desktop notification when they're due. The **Calendar** (`Ctrl+Shift+C`) shows daily notes and due items by month. |
+| **Quick capture** | Press `Ctrl+Shift+Space` in any app: type a thought, press Enter, and it's added to today's note. Ember keeps running in the tray when you close the window, so this always works (Settings → Capture). |
+| **Search images & PDFs** | Ember reads the text in your screenshots, photos and PDFs on your PC (no cloud), so searching "invoice" finds a photographed receipt. |
+| **Web clipper** | Paste a link into `Ctrl+K` → "Clip this page" to save the article as a clean note with its images in `Clippings/`. Settings → Web & search has a bookmarklet that sends the page you're on to Ember. |
+| **Export** | ⋯ → Export as PDF or as a single web page, for notes and boards, with your theme and images included. |
+| **Roblox dev** | **Asset cards**: paste `rbxassetid://123` or a Creator Store link and get the thumbnail, name and type. **Color palettes** (`/palette`): swatches with hex and `Color3.fromRGB(...)` to copy, or the whole palette as Luau. **Balance tables** (`/balance`): tables with formula columns (e.g. `Damage * [Fire Rate]`) that copy as a Luau module table. **Bug tracker** board preset with Bugs, To do, Doing, Testing and Live lists; cards have priority, place and steps to reproduce. |
 | **Live sync** | Edits from Obsidian or an AI agent show up immediately in the open note or board. |
 
-Shortcuts: `Ctrl+K` search and commands · `Ctrl+N` new note · `Ctrl+\` sidebar · `Ctrl+,` settings.
+Shortcuts: `Ctrl+K` search and commands · `Ctrl+N` new note · `Ctrl+T` new tab · `Ctrl+Shift+Space` quick capture (anywhere) · `Ctrl+\` sidebar · `Ctrl+,` settings.
 
 ## Obsidian compatibility
 
@@ -88,6 +98,7 @@ Build locally with `npm run dist:win` (Windows) or `npm run dist:mac` (on a Mac)
 npm run dev        # hot-reloading dev mode
 npm test           # vault + MCP unit tests
 npm run test:e2e   # drives the real app on a throwaway vault
+node tests/e2e/features.mjs <scratch dir>   # templates, tabs, split, graph, calendar, reminders, clipper, OCR, capture, export
 node tests/e2e/update.mjs release/win-unpacked/Ember.exe <feed dir> <scratch dir>   # auto-update against a local feed
 ```
 

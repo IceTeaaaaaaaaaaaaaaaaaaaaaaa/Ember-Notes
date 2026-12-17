@@ -10,9 +10,13 @@
 // On load, the marker restores the exact block and the fallback line is skipped. Obsidian-style
 // embeds (![[file.png]]) and [[wiki links]] written in Obsidian are understood too.
 import type { EmberEditor, EmberBlock, EmberPartialBlock } from "./schema";
+import { paletteFallback, parseCalc, PaletteProps } from "./GameBlocks";
+import { toMarkdownTable } from "./formula";
 
 const MARKER = /^<!-- ember:(\{.*\}) -->\s*$/;
-const MARKER_TYPES = new Set(["image", "video", "audio", "file", "sketch", "linkCard", "pdf"]);
+const MARKER_TYPES = new Set(["image", "video", "audio", "file", "sketch", "linkCard", "pdf", "robloxAsset", "palette", "calcTable"]);
+/** Blocks whose plain-Markdown fallback spans several lines (skipped up to the next blank line on load). */
+const MULTILINE_FALLBACK = new Set(["calcTable"]);
 const WL_OPEN = "";
 const WL_CLOSE = "";
 const WL_SEP = "";
@@ -53,6 +57,12 @@ function fallbackLine(b: EmberBlock): string {
       return `[${altText(p.name || p.url.split("/").pop() || "file")}](${linkUrl(p.url)})`;
     case "linkCard":
       return `[${altText(p.title || p.url)}](${linkUrl(p.url)})`;
+    case "robloxAsset":
+      return `[${altText([p.name || "Roblox asset", p.assetType, `rbxassetid://${p.assetId}`].filter(Boolean).join(" · "))}](https://create.roblox.com/store/asset/${p.assetId})${p.note ? ` — ${p.note.replace(/\n/g, " ")}` : ""}`;
+    case "palette":
+      return paletteFallback(p as unknown as PaletteProps);
+    case "calcTable":
+      return (p.title ? `**${p.title}**\n\n` : "") + toMarkdownTable(parseCalc(p.data));
     default:
       return "";
   }
@@ -62,7 +72,7 @@ function markerBlock(b: EmberBlock): string {
   // "#v123" is a cache-buster added after an image is edited in place; never persist it.
   const p = Object.fromEntries(Object.entries(b.props as Record<string, unknown>).map(([k, v]) => [k, typeof v === "string" ? v.replace(/#v\d+$/, "") : v]));
   b = { ...b, props: p } as EmberBlock;
-  const main = (p.url ?? p.src) as string;
+  const main = (p.url ?? p.src ?? p.assetId ?? (b.type === "palette" || b.type === "calcTable" ? "y" : "")) as string;
   if (!main) return ""; // an empty upload placeholder isn't worth saving
   const props: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(p)) if (DROP_DEFAULTS[k] !== v && v !== "" && v !== undefined) props[k] = v;
@@ -254,7 +264,14 @@ export function markdownToBlocks(editor: EmberEditor, body: string, resolveEmbed
         flush();
         blocks.push({ type: data.type, props: data.props } as EmberPartialBlock);
         const next = lines[i + 1];
-        if (next !== undefined && next.trim() && !MARKER.test(next)) i++; // skip the fallback line
+        if (MULTILINE_FALLBACK.has(data.type)) {
+          while (i + 1 < lines.length && lines[i + 1].trim() && !MARKER.test(lines[i + 1])) i++;
+          // a table fallback may start with a bold title and a blank line
+          if (data.type === "calcTable" && /^\*\*.*\*\*$/.test(lines[i]?.trim() ?? "") && !lines[i + 1]?.trim()) {
+            i++;
+            while (i + 1 < lines.length && lines[i + 1].trim() && !MARKER.test(lines[i + 1])) i++;
+          }
+        } else if (next !== undefined && next.trim() && !MARKER.test(next)) i++; // skip the fallback line
         continue;
       } catch {
         /* not ours: treat as text */

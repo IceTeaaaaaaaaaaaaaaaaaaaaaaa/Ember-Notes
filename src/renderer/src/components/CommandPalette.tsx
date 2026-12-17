@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Search, FileText, SquareKanban as Kanban, SquarePen, Settings, PanelLeft, FolderOpen, ExternalLink, Bot, Sparkles, CalendarDays, CalendarMinus, SunMoon, Palette, ArrowLeft, ArrowRight } from "lucide-react";
+import { Search, FileText, SquareKanban as Kanban, SquarePen, Settings, PanelLeft, FolderOpen, ExternalLink, Bot, Sparkles, CalendarDays, CalendarMinus, SunMoon, Palette, ArrowLeft, ArrowRight, LayoutTemplate, Network, CalendarRange, Scissors, SquarePlus, Columns2, History, Bug, Image as ImageIcon, FileType, Zap, Globe } from "lucide-react";
 import { useStore } from "../store";
 import { api, SearchHit } from "../api";
 
@@ -48,7 +48,13 @@ export function CommandPalette() {
     return () => clearTimeout(t);
   }, [q]);
 
-  const close = () => s.setPaletteOpen(false);
+  const close = () => {
+    s.setPaletteOpen(false);
+    // Start empty next time, even if it's reopened before the effect above runs.
+    setQ("");
+    setHits([]);
+    setSel(0);
+  };
   const items = useMemo<Item[]>(() => {
     const commands: Item[] = [
       { key: "c:new", group: "Commands", label: "New note", icon: <SquarePen size={16} />, sub: "Ctrl N", run: () => s.newNote() },
@@ -59,6 +65,17 @@ export function CommandPalette() {
       { key: "c:back", group: "Commands", label: "Go back", icon: <ArrowLeft size={16} />, sub: "Alt ←", run: () => s.goBack() },
       { key: "c:forward", group: "Commands", label: "Go forward", icon: <ArrowRight size={16} />, sub: "Alt →", run: () => s.goForward() },
       { key: "c:board", group: "Commands", label: "New board", icon: <Kanban size={16} />, run: () => s.newBoard() },
+      { key: "c:tpl", group: "Commands", label: "New note from template", icon: <LayoutTemplate size={16} />, run: () => s.openTemplates("new") },
+      ...(s.view.kind === "note" ? [{ key: "c:tplins", group: "Commands", label: "Insert template into this note", icon: <LayoutTemplate size={16} />, run: () => s.openTemplates("insert") }] : []),
+      { key: "c:bugs", group: "Commands", label: "New bug & feature tracker", icon: <Bug size={16} />, run: () => s.openTemplates("board") },
+      { key: "c:graph", group: "Commands", label: "Open graph view", icon: <Network size={16} />, sub: "Ctrl Shift G", run: () => s.setView({ kind: "graph" }) },
+      { key: "c:cal", group: "Commands", label: "Open calendar", icon: <CalendarRange size={16} />, sub: "Ctrl Shift C", run: () => s.setView({ kind: "calendar" }) },
+      { key: "c:clip", group: "Commands", label: "Clip a web page", icon: <Scissors size={16} />, run: () => void s.clip() },
+      { key: "c:tab", group: "Commands", label: "New tab", icon: <SquarePlus size={16} />, sub: "Ctrl T", run: () => s.openInNewTab() },
+      { key: "c:split", group: "Commands", label: s.split ? "Close split view" : "Open this in split view", icon: <Columns2 size={16} />, sub: "Ctrl Shift \\", run: () => (s.split ? s.closeSplit() : s.openInSplit(s.view)) },
+      ...(s.view.kind === "note" ? [{ key: "c:hist", group: "Commands", label: "Version history of this note", icon: <History size={16} />, sub: "Ctrl Shift H", run: () => s.view.kind === "note" && s.setHistoryFor(s.view.path) }] : []),
+      { key: "c:capturenow", group: "Commands", label: "Quick capture", icon: <Zap size={16} />, sub: s.config ? s.config.captureShortcut.replace("CommandOrControl", "Ctrl").replace(/\+/g, " ") : "", run: () => void api.captureOpen() },
+      { key: "c:capture", group: "Commands", label: "Quick capture & reminder settings", icon: <Zap size={16} />, run: () => s.openSettings("Capture") },
       { key: "c:ai", group: "Commands", label: "Connect AI agents", icon: <Bot size={16} />, run: () => s.openSettings("Connect AI") },
       { key: "c:settings", group: "Commands", label: "Settings", icon: <Settings size={16} />, sub: "Ctrl ,", run: () => s.setSettingsOpen(true) },
       { key: "c:sidebar", group: "Commands", label: "Toggle sidebar", icon: <PanelLeft size={16} />, sub: "Ctrl \\", run: () => s.setSidebarOpen(!s.sidebarOpen) },
@@ -76,15 +93,29 @@ export function CommandPalette() {
       .map((b) => ({ key: "b:" + b.name, group: "Boards", label: b.name, icon: <Kanban size={16} />, run: () => s.openBoard(b.name) }));
     const seen = new Set(notes.map((n) => n.key));
     const content: Item[] = hits
-      .filter((h) => !seen.has("n:" + h.path))
+      .filter((h) => !h.kind && !seen.has("n:" + h.path))
       .slice(0, 8)
       .map((h) => ({ key: "s:" + h.path, group: "In note contents", label: h.title, snippet: h.snippet, icon: <Search size={16} />, run: () => s.openNote(h.path) }));
+    const media: Item[] = hits
+      .filter((h) => h.kind)
+      .slice(0, 6)
+      .map((h) => ({
+        key: "m:" + h.path,
+        group: "Text in images and PDFs",
+        label: h.title,
+        sub: h.notePath ? h.notePath.replace(/\.md$/, "").split("/").pop() : "not in a note",
+        snippet: h.snippet,
+        icon: h.kind === "pdf" ? <FileType size={16} /> : <ImageIcon size={16} />,
+        run: () => (h.notePath ? s.openNote(h.notePath) : void api.showFile(h.path)),
+      }));
+    const looksLikeUrl = /^(https?:\/\/|www\.)\S+\.\S+/i.test(q.trim());
+    const clip: Item[] = looksLikeUrl ? [{ key: "c:clipurl", group: "Web clipper", label: `Clip this page into a note`, sub: q.trim().slice(0, 40), icon: <Globe size={16} />, run: () => void s.clip(q.trim()) }] : [];
     const cmds = commands.filter((c) => fuzzy(q, c.label) > 0);
     const create: Item[] =
       q.trim() && !s.notes.some((n) => n.title.toLowerCase() === q.trim().toLowerCase())
         ? [{ key: "c:create", group: "Create", label: `Create “${q.trim()}”`, icon: <Sparkles size={16} />, run: () => s.newNote("", q.trim()) }]
         : [];
-    return q ? [...notes, ...boards, ...content, ...cmds, ...create] : [...notes, ...boards, ...cmds];
+    return q ? [...clip, ...notes, ...boards, ...content, ...media, ...cmds, ...create] : [...notes, ...boards, ...cmds];
   }, [q, s, hits]);
 
   useEffect(() => setSel((x) => Math.min(x, Math.max(0, items.length - 1))), [items.length]);

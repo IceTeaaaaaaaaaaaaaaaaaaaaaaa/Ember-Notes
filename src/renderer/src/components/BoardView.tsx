@@ -1,7 +1,9 @@
 // Kanban board: columns of notes. Dragging a card rewrites that note's board/status/order properties.
 import { useCallback, useEffect, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Plus, MoreHorizontal, Pencil, Trash2, ArrowLeft, ArrowRight, SquareKanban, X, FileText, Presentation, CheckSquare, ExternalLink } from "lucide-react";
+import { Plus, MoreHorizontal, Pencil, Trash2, ArrowLeft, ArrowRight, SquareKanban, X, FileText, Presentation, CheckSquare, ExternalLink, Flag, CalendarClock, FileDown, Globe, MapPin, SquarePlus, Columns2 } from "lucide-react";
+import { boardToHtml } from "../lib/exporter";
+import { isoDate } from "../../../core/templates";
 import { useStore, errText } from "../store";
 import { api, Board } from "../api";
 import { openMenu } from "./ContextMenu";
@@ -117,9 +119,41 @@ export function BoardView({ name }: { name: string }) {
     ]);
   };
 
-  const cardMenu = (e: React.MouseEvent, path: string) =>
+  const setProps = async (path: string, patch: Record<string, unknown>) => {
+    try {
+      await api.setFrontmatter(path, patch);
+      await load();
+    } catch (err) {
+      s.toast(errText(err), "err");
+    }
+  };
+  const setDue = async (path: string, current?: string) => {
+    const v = await s.prompt("Due date", { message: "Shows on the card and in the Calendar; Ember reminds you that morning.", value: current || isoDate(), inputType: "date", confirmLabel: "Set" });
+    if (v) await setProps(path, { due: v });
+  };
+  const cardMenu = (e: React.MouseEvent, path: string) => {
+    const card = board ? Object.values(board.cards).flat().find((c) => c.path === path) : undefined;
     openMenu(e, [
       { label: "Open note", icon: <FileText size={15} />, onClick: () => s.openNote(path) },
+      { label: "Open in split view", icon: <Columns2 size={15} />, onClick: () => s.openInSplit({ kind: "note", path }) },
+      { label: "Open in new tab", icon: <SquarePlus size={15} />, onClick: () => s.openInNewTab({ kind: "note", path }) },
+      "sep",
+      ...(["High", "Medium", "Low"] as const).map((p) => ({
+        label: `${card?.priority === p ? "✓ " : ""}Priority: ${p}`,
+        icon: <Flag size={15} />,
+        onClick: () => setProps(path, { priority: card?.priority === p ? null : p }),
+      })),
+      { label: card?.due ? `Due ${card.due} — change…` : "Set due date…", icon: <CalendarClock size={15} />, onClick: () => setDue(path, card?.due) },
+      ...(card?.due ? [{ label: "Clear due date", icon: <X size={15} />, onClick: () => setProps(path, { due: null }) }] : []),
+      {
+        label: card?.place ? `Place: ${card.place} — change…` : "Set place…",
+        icon: <MapPin size={15} />,
+        onClick: async () => {
+          const v = await s.prompt("Which place or area?", { value: card?.place ?? "", placeholder: "e.g. Lobby, Shop, Level 2", confirmLabel: "Set" });
+          if (v !== null) await setProps(path, { place: v || null });
+        },
+      },
+      "sep",
       {
         label: "Remove from board",
         icon: <X size={15} />,
@@ -141,6 +175,17 @@ export function BoardView({ name }: { name: string }) {
         },
       },
     ]);
+  };
+
+  const exportBoard = async (format: "pdf" | "html") => {
+    if (!board) return;
+    try {
+      const out = await api.exportDoc(await boardToHtml(board), board.name, format, true);
+      if (out) s.toast(`Exported ${format === "pdf" ? "PDF" : "web page"}`, "ok");
+    } catch (err) {
+      s.toast(`Export failed: ${errText(err)}`, "err");
+    }
+  };
 
   if (error)
     return (
@@ -185,6 +230,10 @@ export function BoardView({ name }: { name: string }) {
           openMenu(e, [
             { label: "New List", icon: <Plus size={15} />, onClick: addColumn },
             { label: "Open Board as Note", icon: <FileText size={15} />, onClick: () => s.openNote(board.path) },
+            "sep",
+            { label: "Export as PDF", icon: <FileDown size={15} />, onClick: () => exportBoard("pdf") },
+            { label: "Export as web page", icon: <Globe size={15} />, onClick: () => exportBoard("html") },
+            "sep",
             { label: "Open in Obsidian", icon: <ExternalLink size={15} />, onClick: () => api.openInObsidian(mode === "whiteboard" ? board.path.replace(/\.md$/, ".canvas") : board.path) },
           ])
         }
@@ -272,6 +321,18 @@ export function BoardView({ name }: { name: string }) {
                         {c.tasks && (
                           <div className={`kcard-meta ${c.tasks.done === c.tasks.total ? "done" : ""}`}>
                             <CheckSquare size={12} /> {c.tasks.done}/{c.tasks.total}
+                          </div>
+                        )}
+                        {(c.priority || c.type || c.due || c.place) && (
+                          <div className="kcard-chips">
+                            {c.type && <span className={`chip type-${c.type.toLowerCase()}`}>{c.type}</span>}
+                            {c.priority && <span className={`chip prio-${c.priority.toLowerCase()}`}><Flag size={10} /> {c.priority}</span>}
+                            {c.place && <span className="chip"><MapPin size={10} /> {c.place}</span>}
+                            {c.due && (
+                              <span className={`chip due ${c.due.slice(0, 10) < isoDate() ? "late" : c.due.slice(0, 10) === isoDate() ? "now" : ""}`}>
+                                <CalendarClock size={10} /> {new Date(`${c.due.slice(0, 10)}T12:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" })}
+                              </span>
+                            )}
                           </div>
                         )}
                         {c.tags.length > 0 && (

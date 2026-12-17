@@ -5,6 +5,7 @@ import { codeBlockOptions } from "@blocknote/code-block";
 import { SketchBlockView } from "./SketchBlock";
 import { LinkCardView } from "./LinkCardBlock";
 import { PdfBlockView } from "./PdfBlock";
+import { AssetCardView, PaletteView, CalcTableView } from "./GameBlocks";
 
 export const emit = (name: string, detail: unknown) => window.dispatchEvent(new CustomEvent(name, { detail }));
 
@@ -42,6 +43,33 @@ export const PdfBlock = createReactBlockSpec(
   { render: (p) => <PdfBlockView {...(p as unknown as Parameters<typeof PdfBlockView>[0])} /> },
 );
 
+export const AssetBlock = createReactBlockSpec(
+  {
+    type: "robloxAsset",
+    propSchema: { assetId: { default: "" }, name: { default: "" }, assetType: { default: "" }, creator: { default: "" }, thumb: { default: "" }, note: { default: "" } },
+    content: "none",
+  },
+  { render: (p) => <AssetCardView {...(p as unknown as Parameters<typeof AssetCardView>[0])} /> },
+);
+
+export const PaletteBlock = createReactBlockSpec(
+  {
+    type: "palette",
+    propSchema: { title: { default: "" }, colors: { default: "[]" } },
+    content: "none",
+  },
+  { render: (p) => <PaletteView {...(p as unknown as Parameters<typeof PaletteView>[0])} /> },
+);
+
+export const CalcBlock = createReactBlockSpec(
+  {
+    type: "calcTable",
+    propSchema: { title: { default: "" }, data: { default: "" } },
+    content: "none",
+  },
+  { render: (p) => <CalcTableView {...(p as unknown as Parameters<typeof CalcTableView>[0])} /> },
+);
+
 export const WikiLink = createReactInlineContentSpec(
   {
     type: "wikilink",
@@ -75,6 +103,9 @@ export const schema = BlockNoteSchema.create({
     sketch: SketchBlock(),
     linkCard: LinkCardBlock(),
     pdf: PdfBlock(),
+    robloxAsset: AssetBlock(),
+    palette: PaletteBlock(),
+    calcTable: CalcBlock(),
   },
   inlineContentSpecs: {
     ...defaultInlineContentSpecs,

@@ -1,8 +1,19 @@
 // App-wide state: vault listing, navigation, dialogs and toasts.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, ReactNode } from "react";
-import { api, NoteMeta, VaultState, McpStatus, EmberConfig } from "./api";
+import { api, NoteMeta, VaultState, McpStatus, EmberConfig, Template, BoardPreset } from "./api";
+import { fillTemplate } from "../../core/templates";
 
-export type View = { kind: "note"; path: string } | { kind: "board"; name: string } | { kind: "empty" };
+export type View =
+  | { kind: "note"; path: string }
+  | { kind: "board"; name: string }
+  | { kind: "graph" }
+  | { kind: "calendar" }
+  | { kind: "empty" };
+export type Pane = "main" | "split";
+export type TemplateMode = "new" | "insert" | "board";
+
+export const viewTitle = (v: View) =>
+  v.kind === "note" ? v.path.replace(/\.md$/, "").split("/").pop()! : v.kind === "board" ? v.name : v.kind === "graph" ? "Graph" : v.kind === "calendar" ? "Calendar" : "New tab";
 
 export interface Toast {
   id: number;
@@ -18,6 +29,7 @@ interface DialogReq {
   placeholder?: string;
   confirmLabel?: string;
   danger?: boolean;
+  inputType?: string;
   resolve: (v: string | boolean | null) => void;
 }
 
@@ -48,20 +60,41 @@ interface Store {
   openNote: (path: string) => void;
   openBoard: (name: string) => void;
   openLink: (target: string) => Promise<void>;
-  newNote: (folder?: string, title?: string) => Promise<void>;
+  newNote: (folder?: string, title?: string, content?: string) => Promise<void>;
   newBoard: () => Promise<void>;
   toast: (text: string, icon?: Toast["icon"]) => void;
-  prompt: (title: string, opts?: { message?: string; value?: string; placeholder?: string; confirmLabel?: string }) => Promise<string | null>;
+  prompt: (title: string, opts?: { message?: string; value?: string; placeholder?: string; confirmLabel?: string; inputType?: string }) => Promise<string | null>;
   confirm: (title: string, opts?: { message?: string; confirmLabel?: string; danger?: boolean }) => Promise<boolean>;
   closeDialog: (v: string | boolean | null) => void;
   setView: (v: View) => void;
-  renameCurrent: (path: string) => void;
+  renameCurrent: (path: string, from?: string) => void;
   navId: number;
   canBack: boolean;
   canForward: boolean;
   goBack: () => void;
   goForward: () => void;
   openDaily: (offsetDays?: number) => Promise<void>;
+  // tabs & split view
+  tabs: View[];
+  activeTab: number;
+  selectTab: (i: number) => void;
+  closeTab: (i: number) => void;
+  openInNewTab: (v?: View) => void;
+  moveTab: (from: number, to: number) => void;
+  split: View | null;
+  openInSplit: (v: View) => void;
+  closeSplit: () => void;
+  activePane: Pane;
+  setActivePane: (p: Pane) => void;
+  // templates & history
+  templatePicker: { mode: TemplateMode; folder?: string } | null;
+  openTemplates: (mode: TemplateMode, folder?: string) => void;
+  closeTemplates: () => void;
+  newFromTemplate: (t: Template, folder?: string) => Promise<void>;
+  newBoardFrom: (p: BoardPreset) => Promise<void>;
+  historyFor: string | null;
+  setHistoryFor: (p: string | null) => void;
+  clip: (url?: string) => Promise<void>;
 }
 
 const sameView = (a: View, b: View) => JSON.stringify(a) === JSON.stringify(b);
@@ -84,7 +117,27 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [config, setConfigState] = useState<EmberConfig | null>(null);
   const [mcp, setMcp] = useState<McpStatus | null>(null);
   const [mcpPulse, setMcpPulse] = useState(0);
-  const [view, setViewState] = useState<View>({ kind: "empty" });
+  const [tabs, setTabs] = useState<View[]>([{ kind: "empty" }]);
+  const [activeTab, setActiveTab] = useState(0);
+  const [split, setSplit] = useState<View | null>(null);
+  const [activePane, setActivePaneState] = useState<Pane>("main");
+  const activePaneRef = useRef<Pane>("main");
+  const setActivePane = useCallback((p: Pane) => {
+    activePaneRef.current = p;
+    setActivePaneState(p);
+  }, []);
+  const view = tabs[Math.min(activeTab, tabs.length - 1)] ?? { kind: "empty" };
+  const activeTabRef = useRef(0);
+  activeTabRef.current = Math.min(activeTab, tabs.length - 1);
+  const setViewState = useCallback((v: View) => {
+    setTabs((t) => {
+      const next = [...t];
+      next[activeTabRef.current] = v;
+      return next;
+    });
+  }, []);
+  const [templatePicker, setTemplatePicker] = useState<Store["templatePicker"]>(null);
+  const [historyFor, setHistoryFor] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -123,10 +176,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const show = useCallback((v: View) => {
     setViewState(v);
     setNavId((n) => n + 1);
-    localStorage.setItem("ember.view", JSON.stringify(v));
-  }, []);
+  }, [setViewState]);
   const setView = useCallback(
     (v: View) => {
+      // The split pane, when it's the one in use, just shows the new view (no history).
+      if (activePaneRef.current === "split" && splitRef.current) {
+        setSplit(v);
+        return;
+      }
       const cur = viewRef.current;
       if (!sameView(cur, v) && cur.kind !== "empty") {
         backStack.current = [...backStack.current.slice(-99), cur];
@@ -152,12 +209,69 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     show(next);
   }, [show]);
   void histTick;
-  /** The open note was renamed: follow it without navigating (no transition, editor stays). */
-  const renameCurrent = useCallback((path: string) => {
-    const v: View = { kind: "note", path };
-    setViewState(v);
-    localStorage.setItem("ember.view", JSON.stringify(v));
+  const splitRef = useRef<View | null>(null);
+  splitRef.current = split;
+
+  const selectTab = useCallback((i: number) => {
+    setActiveTab(i);
+    setActivePane("main");
+    setNavId((n) => n + 1);
+  }, [setActivePane]);
+  const openInNewTab = useCallback(
+    (v: View = { kind: "empty" }) => {
+      setTabs((t) => {
+        const next = [...t, v];
+        setActiveTab(next.length - 1);
+        return next;
+      });
+      setActivePane("main");
+      setNavId((n) => n + 1);
+    },
+    [setActivePane],
+  );
+  const closeTab = useCallback((i: number) => {
+    setTabs((t) => {
+      const next = t.filter((_, j) => j !== i);
+      if (!next.length) next.push({ kind: "empty" });
+      setActiveTab((a) => (i < a || a >= next.length ? Math.max(0, a - 1) : a));
+      return next;
+    });
+    setNavId((n) => n + 1);
   }, []);
+  const moveTab = useCallback((from: number, to: number) => {
+    setTabs((t) => {
+      const next = [...t];
+      const [x] = next.splice(from, 1);
+      next.splice(to, 0, x);
+      setActiveTab(to);
+      return next;
+    });
+  }, []);
+  const openInSplit = useCallback((v: View) => {
+    setSplit(v);
+    setActivePane("split");
+  }, [setActivePane]);
+  const closeSplit = useCallback(() => {
+    setSplit(null);
+    setActivePane("main");
+  }, [setActivePane]);
+
+  // Remember the open tabs and split.
+  useEffect(() => {
+    if (!booted.current) return;
+    localStorage.setItem("ember.tabs", JSON.stringify({ tabs, activeTab, split }));
+    localStorage.setItem("ember.view", JSON.stringify(view));
+  }, [tabs, activeTab, split, view]);
+  const booted = useRef(false);
+  /** The open note was renamed: follow it without navigating (no transition, editor stays). */
+  const renameCurrent = useCallback((path: string, from?: string) => {
+    const v: View = { kind: "note", path };
+    // Follow the rename in every tab and the split that show the old path.
+    if (from) {
+      setTabs((t) => t.map((x) => (x.kind === "note" && x.path === from ? v : x)));
+      setSplit((x) => (x && x.kind === "note" && x.path === from ? v : x));
+    } else setViewState(v);
+  }, [setViewState]);
 
   const openNote = useCallback(
     (path: string) => {
@@ -198,8 +312,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   );
 
   const newNote = useCallback(
-    async (folder = "", title = "Untitled") => {
-      const meta = await api.createNote(title, "", folder);
+    async (folder = "", title = "Untitled", content = "") => {
+      const meta = await api.createNote(title, content, folder);
       await refresh();
       // NoteView focuses and selects the title once this note has loaded, so it can be renamed right away.
       focusTitleFor.path = meta.path;
@@ -210,31 +324,51 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const openDaily = useCallback(
     async (offsetDays = 0) => {
-      const d = new Date();
-      d.setDate(d.getDate() + offsetDays);
-      const title = dailyTitle(d);
-      const path = `Daily/${title}.md`;
-      const existing = await api.resolveLink(path).catch(() => null);
-      if (existing) return openNote(existing);
-      const heading = d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-      const meta = await api.createNote(title, `*${heading}*\n\n## Today\n\n- [ ] \n\n## Notes\n\n`, "Daily");
+      const path = await api.ensureDaily(offsetDays);
       await refresh();
-      openNote(meta.path);
+      openNote(path);
     },
     [openNote, refresh],
   );
 
-  const newBoard = useCallback(async () => {
-    const name = await prompt("New board", { placeholder: "Board name", confirmLabel: "Create" });
+  const newBoardFrom = useCallback(async (preset: BoardPreset) => {
+    const name = await prompt(preset.id === "blank" ? "New board" : `New ${preset.name.toLowerCase()}`, { placeholder: "Board name", confirmLabel: "Create" });
     if (!name) return;
     try {
-      const b = await api.createBoard(name);
+      const b = await api.createBoard(name, preset.columns, preset.cards);
       await refresh();
       openBoard(b.name);
     } catch (e) {
       toast(String(e instanceof Error ? e.message : e).replace(/^Error invoking remote method '[^']+': (Error: )?/, ""), "err");
     }
   }, [prompt, refresh, openBoard, toast]);
+  const newBoard = useCallback(async () => setTemplatePicker({ mode: "board" }), []);
+  const openTemplates = useCallback((mode: TemplateMode, folder?: string) => setTemplatePicker({ mode, folder }), []);
+  const closeTemplates = useCallback(() => setTemplatePicker(null), []);
+  const newFromTemplate = useCallback(
+    async (t: Template, folder?: string) => {
+      const title = fillTemplate(t.title || t.name);
+      const content = fillTemplate(t.body, { title });
+      await newNote(folder ?? t.folder ?? "", title, content);
+    },
+    [newNote],
+  );
+  const clip = useCallback(
+    async (url?: string) => {
+      const u = url ?? (await prompt("Clip a web page", { message: "Ember saves the article as a note in Clippings, with its images.", placeholder: "https://…", confirmLabel: "Clip" }));
+      if (!u) return;
+      toast("Clipping the page…", "info");
+      try {
+        const p = await api.clipUrl(/^https?:/i.test(u.trim()) ? u.trim() : `https://${u.trim()}`);
+        await refresh();
+        openNote(p);
+        toast("Saved to Clippings", "ok");
+      } catch (e) {
+        toast(`Couldn't clip that page: ${errText(e)}`, "err");
+      }
+    },
+    [prompt, toast, refresh, openNote],
+  );
 
   const setConfig = useCallback(async (patch: Partial<EmberConfig>) => {
     const c = await api.setConfig(patch);
@@ -247,6 +381,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setConfigState(await api.getConfig());
       setMcp(await api.mcpStatus());
       const saved = localStorage.getItem("ember.view");
+      const savedTabs = localStorage.getItem("ember.tabs");
       const s = await api.getState();
       let initial: View = { kind: "empty" };
       try {
@@ -262,7 +397,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (v.kind === "board" && !boardsNow.some((b) => b.name === v.name)) initial = { kind: "empty" };
       const recent = s.recent.find((p) => list.some((n) => n.path === p));
       if (initial.kind === "empty" && recent) initial = { kind: "note", path: recent };
-      setViewState(initial);
+      const valid = (x: View | null | undefined): x is View =>
+        !!x && (x.kind === "note" ? list.some((n) => n.path === x.path) : x.kind === "board" ? boardsNow.some((b) => b.name === x.name) : true);
+      try {
+        const st = savedTabs ? (JSON.parse(savedTabs) as { tabs: View[]; activeTab: number; split: View | null }) : null;
+        const restored = (st?.tabs ?? []).filter(valid);
+        if (restored.length > 1) {
+          setTabs(restored);
+          setActiveTab(Math.min(st!.activeTab, restored.length - 1));
+        } else setTabs([initial]);
+        if (valid(st?.split)) setSplit(st!.split);
+      } catch {
+        setTabs([initial]);
+      }
+      booted.current = true;
       setNavId((n) => n + 1);
     })();
     const offs = [
@@ -272,9 +420,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }),
       api.onMcpStatus(setMcp),
       api.onMcpActivity(() => setMcpPulse((n) => n + 1)),
+      api.onToast((t) => toastRef.current(t.text, t.icon)),
+      api.onNavOpen((p) => {
+        void refresh().then(() => openNoteRef.current(p));
+      }),
     ];
     return () => offs.forEach((o) => o());
   }, [refresh]);
+
+  const toastRef = useRef(toast);
+  toastRef.current = toast;
+  const openNoteRef = useRef(openNote);
+  openNoteRef.current = openNote;
 
   // If the open note disappears (deleted elsewhere), fall back to the empty view.
   useEffect(() => {
@@ -330,8 +487,27 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       goBack,
       goForward,
       openDaily,
+      tabs,
+      activeTab: Math.min(activeTab, tabs.length - 1),
+      selectTab,
+      closeTab,
+      openInNewTab,
+      moveTab,
+      split,
+      openInSplit,
+      closeSplit,
+      activePane,
+      setActivePane,
+      templatePicker,
+      openTemplates,
+      closeTemplates,
+      newFromTemplate,
+      newBoardFrom,
+      historyFor,
+      setHistoryFor,
+      clip,
     }),
-    [notes, folders, vaultState, boards, vaultName, config, mcp, mcpPulse, view, sidebarOpen, paletteOpen, settingsOpen, dialog, toasts, changeTick, setConfig, refresh, openNote, openBoard, openLink, newNote, newBoard, toast, prompt, confirm, closeDialog, setView, renameCurrent, navId, histTick, goBack, goForward, openDaily, settingsTab, openSettings],
+    [notes, folders, vaultState, boards, vaultName, config, mcp, mcpPulse, view, sidebarOpen, paletteOpen, settingsOpen, dialog, toasts, changeTick, setConfig, refresh, openNote, openBoard, openLink, newNote, newBoard, toast, prompt, confirm, closeDialog, setView, renameCurrent, navId, histTick, goBack, goForward, openDaily, settingsTab, openSettings, tabs, activeTab, selectTab, closeTab, openInNewTab, moveTab, split, openInSplit, closeSplit, activePane, setActivePane, templatePicker, openTemplates, closeTemplates, newFromTemplate, newBoardFrom, historyFor, clip],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

@@ -16,6 +16,11 @@ import {
   PinOff,
   FolderPlus,
   ExternalLink,
+  CalendarDays,
+  Network,
+  SquarePlus,
+  Columns2,
+  LayoutTemplate,
 } from "lucide-react";
 import { useStore, errText } from "../store";
 import { api, NoteMeta } from "../api";
@@ -120,6 +125,9 @@ export function Sidebar() {
   const noteMenu = (e: React.MouseEvent, n: NoteMeta) => {
     const pinned = s.vaultState.pinned.includes(n.path);
     openMenu(e, [
+      { label: "Open in new tab", icon: <SquarePlus size={16} />, onClick: () => s.openInNewTab({ kind: "note", path: n.path }) },
+      { label: "Open in split view", icon: <Columns2 size={16} />, onClick: () => s.openInSplit({ kind: "note", path: n.path }) },
+      "sep",
       { label: "Rename", icon: <Pencil size={16} />, onClick: () => rename(n) },
       {
         label: pinned ? "Unpin" : "Pin",
@@ -148,6 +156,7 @@ export function Sidebar() {
   const folderMenu = (e: React.MouseEvent, folder: string) =>
     openMenu(e, [
       { label: "New note here", icon: <SquarePen size={16} />, onClick: () => s.newNote(folder) },
+      { label: "New from template…", icon: <LayoutTemplate size={16} />, onClick: () => s.openTemplates("new", folder) },
       {
         label: "New folder",
         icon: <FolderPlus size={16} />,
@@ -180,7 +189,13 @@ export function Sidebar() {
   const NoteItem = ({ n, icon }: { n: NoteMeta; icon?: React.ReactNode }) => (
     <div
       className={`item ${activePath === n.path ? "active" : ""}`}
-      onClick={() => s.openNote(n.path)}
+      onClick={(e) => (e.ctrlKey || e.metaKey ? s.openInNewTab({ kind: "note", path: n.path }) : s.openNote(n.path))}
+      onMouseDown={(e) => {
+        if (e.button === 1) {
+          e.preventDefault();
+          s.openInNewTab({ kind: "note", path: n.path });
+        }
+      }}
       onContextMenu={(e) => noteMenu(e, n)}
       draggable
       onDragStart={(e) => {
@@ -251,6 +266,16 @@ export function Sidebar() {
   return (
     <aside className="sidebar liquid">
       <div className="sidebar-scroll">
+        <div className="side-nav">
+          <div className={`item ${s.view.kind === "calendar" ? "active" : ""}`} onClick={() => s.setView({ kind: "calendar" })}>
+            <CalendarDays size={16} />
+            <span className="label">Calendar</span>
+          </div>
+          <div className={`item ${s.view.kind === "graph" ? "active" : ""}`} onClick={() => s.setView({ kind: "graph" })}>
+            <Network size={16} />
+            <span className="label">Graph</span>
+          </div>
+        </div>
         {pinned.length > 0 && (
           <Section id="pinned" title="Pinned" icon={<Pin size={11} />}>
             {pinned.map((n) => (
@@ -267,7 +292,17 @@ export function Sidebar() {
         )}
         <Section id="boards" title="Boards" icon={<Kanban size={11} />} onAdd={() => s.newBoard()}>
           {s.boards.map((b) => (
-            <div key={b.path} className={`item ${s.view.kind === "board" && s.view.name === b.name ? "active" : ""}`} onClick={() => s.openBoard(b.name)}>
+            <div
+              key={b.path}
+              className={`item ${s.view.kind === "board" && s.view.name === b.name ? "active" : ""}`}
+              onClick={(e) => (e.ctrlKey || e.metaKey ? s.openInNewTab({ kind: "board", name: b.name }) : s.openBoard(b.name))}
+              onContextMenu={(e) =>
+                openMenu(e, [
+                  { label: "Open in new tab", icon: <SquarePlus size={16} />, onClick: () => s.openInNewTab({ kind: "board", name: b.name }) },
+                  { label: "Open in split view", icon: <Columns2 size={16} />, onClick: () => s.openInSplit({ kind: "board", name: b.name }) },
+                ])
+              }
+            >
               <Kanban size={16} />
               <span className="label">{b.name}</span>
             </div>

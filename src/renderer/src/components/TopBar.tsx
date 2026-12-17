@@ -1,6 +1,6 @@
 // The window's top bar: app controls on the left and right, search in the middle, and the
 // system's own window buttons (Windows: right edge; macOS: left edge) inside it.
-import { ChevronLeft, ChevronRight, PanelLeft, Search, SquarePen, CalendarDays, Sun, Moon, Settings as Gear } from "lucide-react";
+import { ChevronLeft, ChevronRight, PanelLeft, Search, SquarePen, CalendarDays, Sun, Moon, Settings as Gear, LayoutTemplate } from "lucide-react";
 import { useStore } from "../store";
 import { api } from "../api";
 import { Logo } from "./Logo";
@@ -40,6 +40,9 @@ export function TopBar() {
         </button>
         <button className="icon-btn" title={`New note (${MOD}N)`} onClick={() => s.newNote()}>
           <SquarePen size={17} strokeWidth={1.75} />
+        </button>
+        <button className="icon-btn" title="New from a template" onClick={() => s.openTemplates("new")}>
+          <LayoutTemplate size={17} strokeWidth={1.75} />
         </button>
         <button className="icon-btn theme-toggle" title={`${light ? "Dark" : "Light"} mode (${MOD}Shift+L)`} onClick={toggleTheme}>
           {light ? <Moon size={17} strokeWidth={1.75} /> : <Sun size={17} strokeWidth={1.75} />}

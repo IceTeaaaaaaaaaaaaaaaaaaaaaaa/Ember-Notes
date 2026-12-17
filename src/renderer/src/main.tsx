@@ -6,11 +6,17 @@ import "./styles/theme.css";
 import "./styles/editor.css";
 import "./styles/boards.css";
 import "./styles/image-editor.css";
+import "./styles/features.css";
 import { App } from "./App";
 import { StoreProvider } from "./store";
+import { QuickCapture } from "./components/QuickCapture";
 
 createRoot(document.getElementById("root")!).render(
-  <StoreProvider>
-    <App />
-  </StoreProvider>,
+  location.hash === "#capture" ? (
+    <QuickCapture />
+  ) : (
+    <StoreProvider>
+      <App />
+    </StoreProvider>
+  ),
 );
