@@ -7,7 +7,7 @@ A block-based note app with a liquid-glass look, light and dark mode, for Window
 Download the latest build from [Releases](https://github.com/IceTeaaaaaaaaaaaaaaaaaaaaaaa/Ember-Notes/releases/latest):
 
 - **Windows**: `Ember-Setup-<version>.exe`. Installs per user, no admin needed. Updates itself: new versions download in the background and install when you restart Ember.
-- **Mac**: `Ember-<version>-arm64.dmg` (Apple silicon) or `-x64.dmg` (Intel). The build isn't notarized by Apple, so the first time, right-click Ember → **Open** (or **System Settings → Privacy & Security → Open Anyway**). Ember tells you when a new version is out and opens the download.
+- **Mac**: releases are Windows-only for now (GitHub can't start Mac build machines for this account). On a Mac you can build it yourself with `npm run dist:mac`.
 
 ## Run from source
 
@@ -85,10 +85,10 @@ Try: *"Look at every untagged image in my Ember vault and tag it."*
 
 ## Releasing a new version (auto-update)
 
-Releases are built by GitHub Actions (`.github/workflows/release.yml`) on Windows and macOS runners and published to GitHub Releases, which is where installed copies look for updates.
+Releases are built by GitHub Actions (`.github/workflows/release.yml`) on a Windows runner and published to GitHub Releases, which is where installed copies look for updates.
 
 The repo is set in `package.json` (`repository.url`): https://github.com/IceTeaaaaaaaaaaaaaaaaaaaaaaa/Ember-Notes
-To release: `npm run release`. This bumps the version, tags it and pushes; the workflow builds the Windows installer and Mac DMGs and publishes them.
+To release: `npm run release`. This bumps the version, tags it and pushes; the workflow builds the Windows installer and publishes it.
 
 Build locally with `npm run dist:win` (Windows) or `npm run dist:mac` (on a Mac); output goes to `release/`.
 
