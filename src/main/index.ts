@@ -243,6 +243,10 @@ function registerIpc() {
   handle("notes:resolve", (t: string) => vault.resolveLink(t));
   handle("notes:setFrontmatter", (p: string, patch: Record<string, unknown>) => vault.setFrontmatter(p, patch));
   handle("folders:list", () => vault.listFolders());
+  handle("tags:index", () => vault.tagIndex());
+  handle("trash:list", () => vault.listTrash());
+  handle("trash:restore", (name: string) => vault.restoreFromTrash(name));
+  handle("trash:purge", (name?: string) => vault.purgeTrash(name));
   handle("folders:create", async (p: string) => {
     const { mkdir } = await import("node:fs/promises");
     await mkdir(vault.abs(p), { recursive: true });

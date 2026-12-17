@@ -1,12 +1,13 @@
 # Ember
 
-A block-based note app with a liquid-glass look, light and dark mode, for Windows and Mac that works directly on an **Obsidian vault**, with Kanban boards, free-form whiteboards and a built-in **MCP server** so Claude Code, Codex and ChatGPT can read, write and organize your notes.
+A block-based note app with a liquid-glass look, light and dark mode, for Windows, Mac and Android that works directly on an **Obsidian vault**, with Kanban boards, free-form whiteboards and a built-in **MCP server** so Claude Code, Codex and ChatGPT can read, write and organize your notes.
 
 ## Install
 
 Download the latest build from [Releases](https://github.com/IceTeaaaaaaaaaaaaaaaaaaaaaaa/Ember-Notes/releases/latest):
 
 - **Windows**: `Ember-Setup-<version>.exe`. Installs per user, no admin needed. Updates itself: new versions download in the background and install when you restart Ember.
+- **Android**: `Ember-<version>.apk`. Open it on your phone and allow installing from your browser when Android asks. Notes are kept inside the app on the phone (they don't sync with the PC). Ember checks GitHub for a newer APK and offers to download it; installing over the old one keeps your notes.
 - **Mac**: releases are Windows-only for now (GitHub can't start Mac build machines for this account). On a Mac you can build it yourself with `npm run dist:mac`.
 
 ## Run from source
@@ -44,6 +45,11 @@ On first launch Ember creates a new vault at `Documents\Ember Vault` with a Welc
 | **Web clipper** | Paste a link into `Ctrl+K` → "Clip this page" to save the article as a clean note with its images in `Clippings/`. Settings → Web & search has a bookmarklet that sends the page you're on to Ember. |
 | **Export** | ⋯ → Export as PDF or as a single web page, for notes and boards, with your theme and images included. |
 | **Roblox dev** | **Asset cards**: paste `rbxassetid://123` or a Creator Store link and get the thumbnail, name and type. **Color palettes** (`/palette`): swatches with hex and `Color3.fromRGB(...)` to copy, or the whole palette as Luau. **Balance tables** (`/balance`): tables with formula columns (e.g. `Damage * [Fire Rate]`) that copy as a Luau module table. **Bug tracker** board preset with Bugs, To do, Doing, Testing and Live lists; cards have priority, place and steps to reproduce. |
+| **Tags** | Every `#tag` and front-matter tag in a cloud sized by use; pick one to list its notes. Sidebar → Tags or `Ctrl+K` → Browse tags. |
+| **Trash** | Deleted notes go to the vault's `.trash` folder. Sidebar → Trash shows them with a preview; **Restore** puts a note back in its old folder, or delete it for good. |
+| **Focus mode** | `Ctrl+Shift+F` (or the ⤢ button on a note) hides the sidebar, tabs and top bar so only the note is left. `Esc` brings everything back. |
+| **Focus timer** | The timer button in the top bar starts a 25 minute focus session, then a 5 minute break, with a progress ring and a notification. Click to pause; right-click to restart, take a break or stop. |
+| **Random note** | `Ctrl+K` → "Open a random note" to rediscover something old. |
 | **Live sync** | Edits from Obsidian or an AI agent show up immediately in the open note or board. |
 
 Shortcuts: `Ctrl+K` search and commands · `Ctrl+N` new note · `Ctrl+T` new tab · `Ctrl+Shift+Space` quick capture (anywhere) · `Ctrl+\` sidebar · `Ctrl+,` settings.
@@ -88,7 +94,9 @@ Try: *"Look at every untagged image in my Ember vault and tag it."*
 Releases are built by GitHub Actions (`.github/workflows/release.yml`) on a Windows runner and published to GitHub Releases, which is where installed copies look for updates.
 
 The repo is set in `package.json` (`repository.url`): https://github.com/IceTeaaaaaaaaaaaaaaaaaaaaaaa/Ember-Notes
-To release: `npm run release`. This bumps the version, tags it and pushes; the workflow builds the Windows installer and publishes it.
+To release: `npm run release`. This bumps the version, tags it and pushes; the workflow builds the Windows installer and the Android APK and publishes both.
+
+The Android app is the same UI built with Capacitor (`android/`, `src/mobile/`): `src/mobile/bridge.ts` answers the same calls the desktop preload does, running the shared vault code in the WebView with phone storage (`src/mobile/fs.ts`). `npm run build:mobile` builds it into `android/`; open that folder in Android Studio to run it on a device. APKs are signed with the key in the repository secrets `ANDROID_KEYSTORE_BASE64` (the PKCS12 file, base64) and `ANDROID_KEYSTORE_PASSWORD` (alias `ember`), so each version installs over the last. Without those secrets the build falls back to a throwaway debug key.
 
 Build locally with `npm run dist:win` (Windows) or `npm run dist:mac` (on a Mac); output goes to `release/`.
 
@@ -99,6 +107,8 @@ npm run dev        # hot-reloading dev mode
 npm test           # vault + MCP unit tests
 npm run test:e2e   # drives the real app on a throwaway vault
 node tests/e2e/features.mjs <scratch dir>   # templates, tabs, split, graph, calendar, reminders, clipper, OCR, capture, export
+node tests/e2e/polish.mjs <scratch dir>     # tags, trash, focus mode, focus timer, palette, phone-width layout
+npm run test:mobile                         # the Android build's UI in Chrome at phone size
 node tests/e2e/update.mjs release/win-unpacked/Ember.exe <feed dir> <scratch dir>   # auto-update against a local feed
 ```
 

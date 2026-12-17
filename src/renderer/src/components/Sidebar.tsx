@@ -21,6 +21,7 @@ import {
   SquarePlus,
   Columns2,
   LayoutTemplate,
+  Hash,
 } from "lucide-react";
 import { useStore, errText } from "../store";
 import { api, NoteMeta } from "../api";
@@ -274,6 +275,14 @@ export function Sidebar() {
           <div className={`item ${s.view.kind === "graph" ? "active" : ""}`} onClick={() => s.setView({ kind: "graph" })}>
             <Network size={16} />
             <span className="label">Graph</span>
+          </div>
+          <div className={`item ${s.view.kind === "tags" ? "active" : ""}`} onClick={() => s.setView({ kind: "tags" })}>
+            <Hash size={16} />
+            <span className="label">Tags</span>
+          </div>
+          <div className={`item ${s.view.kind === "trash" ? "active" : ""}`} onClick={() => s.setView({ kind: "trash" })}>
+            <Trash2 size={16} />
+            <span className="label">Trash</span>
           </div>
         </div>
         {pinned.length > 0 && (

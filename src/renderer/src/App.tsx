@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { X, SquarePlus, Columns2 } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useStore, View, viewTitle } from "./store";
 import { api } from "./api";
 import { Toolbar } from "./components/Toolbar";
@@ -21,6 +21,8 @@ import { GraphView } from "./components/GraphView";
 import { CalendarView } from "./components/CalendarView";
 import { TemplatePicker } from "./components/TemplatePicker";
 import { HistoryPanel } from "./components/HistoryPanel";
+import { TagsView } from "./components/TagsView";
+import { TrashView } from "./components/TrashView";
 import { applyAppearance, DEFAULT_APPEARANCE } from "./lib/theme";
 import { PLATFORM } from "./lib/platform";
 
@@ -31,6 +33,8 @@ function PaneView({ view, pane }: { view: View; pane: "main" | "split" }) {
   if (view.kind === "board") return <BoardView name={view.name} />;
   if (view.kind === "graph") return <GraphView pane={pane} />;
   if (view.kind === "calendar") return <CalendarView pane={pane} />;
+  if (view.kind === "tags") return <TagsView tag={view.tag} />;
+  if (view.kind === "trash") return <TrashView />;
   return <EmptyView />;
 }
 
@@ -120,6 +124,11 @@ export function App() {
         e.preventDefault();
         const light = document.documentElement.classList.contains("light");
         void s.setConfig({ theme: light ? "dark" : "light" });
+      } else if (mod && e.shiftKey && (e.key === "F" || e.key === "f")) {
+        e.preventDefault();
+        s.setFocus(!s.focus);
+      } else if (e.key === "Escape" && s.focus && !s.paletteOpen && !s.settingsOpen) {
+        s.setFocus(false);
       } else if (mod && e.key === ",") {
         e.preventDefault();
         s.setSettingsOpen(true);
@@ -152,24 +161,38 @@ export function App() {
     return () => window.removeEventListener("mouseup", onUp);
   }, [s]);
 
+  // Phones: the sidebar is a drawer that closes once something is opened.
+  const [isNarrow, setNarrow] = useState(() => window.matchMedia("(max-width: 760px)").matches);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 760px)");
+    const on = () => setNarrow(mq.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+
   const viewKey = `${s.view.kind}:${s.activeTab}:${s.navId}`;
   const [splitDrop, setSplitDrop] = useState(false);
   const canDropSplit = (e: React.DragEvent) => e.dataTransfer.types.includes(TAB_DRAG) || e.dataTransfer.types.includes("application/x-ember-note");
 
   return (
-    <>
+    <MotionConfig reducedMotion="user">
     <Backdrop />
-    <div className="shell">
+    <div className={`shell ${s.focus ? "focus-mode" : ""}`}>
     <TopBar />
     <div className="app">
+      <AnimatePresence>
+        {s.sidebarOpen && !s.focus && isNarrow && (
+          <motion.div key="drawer-scrim" className="drawer-scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => s.setSidebarOpen(false)} />
+        )}
+      </AnimatePresence>
       <AnimatePresence initial={false}>
-        {s.sidebarOpen && (
+        {s.sidebarOpen && !s.focus && (
           <motion.div
             key="sidebar"
             className="sidebar-shell"
-            initial={{ width: 0 }}
-            animate={{ width: 248 }}
-            exit={{ width: 0 }}
+            initial={isNarrow ? { x: "-110%" } : { width: 0 }}
+            animate={isNarrow ? { x: 0 } : { width: 248 }}
+            exit={isNarrow ? { x: "-110%", transition: { duration: 0.2, ease: "easeIn" } } : { width: 0 }}
             transition={{ type: "spring", stiffness: 420, damping: 40 }}
           >
             <Sidebar />
@@ -218,10 +241,9 @@ export function App() {
             <motion.div
               key={viewKey}
               style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.12 }}
+              initial={{ opacity: 0, y: 10, scale: 0.995 }}
+              animate={{ opacity: 1, y: 0, scale: 1, transition: { type: "spring", stiffness: 380, damping: 34, mass: 0.7 } }}
+              exit={{ opacity: 0, y: -4, transition: { duration: 0.09, ease: "easeIn" } }}
             >
               <PaneView view={s.view} pane="main" />
             </motion.div>
@@ -275,6 +297,6 @@ export function App() {
       <MenuHost />
     </div>
     </div>
-    </>
+    </MotionConfig>
   );
 }

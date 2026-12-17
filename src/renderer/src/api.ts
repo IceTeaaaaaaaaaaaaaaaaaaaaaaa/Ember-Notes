@@ -1,5 +1,5 @@
 // Typed wrapper around the preload bridge.
-import type { NoteMeta, Note, SearchHit, AttachmentMeta, MediaInfo, Board, VaultState, Whiteboard, Canvas, CanvasNode, CanvasEdge, CanvasSide, BoardCard } from "../../core/vault";
+import type { TrashItem, NoteMeta, Note, SearchHit, AttachmentMeta, MediaInfo, Board, VaultState, Whiteboard, Canvas, CanvasNode, CanvasEdge, CanvasSide, BoardCard } from "../../core/vault";
 import type { EmberConfig } from "../../core/config";
 import type { TemplateDef, BoardPreset } from "../../core/templates";
 import type { DueItem, GraphData } from "../../core/planner";
@@ -22,7 +22,7 @@ export interface IndexStatus {
   indexed: number;
 }
 
-export type { NoteMeta, Note, SearchHit, AttachmentMeta, MediaInfo, Board, VaultState, EmberConfig, Whiteboard, Canvas, CanvasNode, CanvasEdge, CanvasSide, BoardCard };
+export type { TrashItem, NoteMeta, Note, SearchHit, AttachmentMeta, MediaInfo, Board, VaultState, EmberConfig, Whiteboard, Canvas, CanvasNode, CanvasEdge, CanvasSide, BoardCard };
 
 export interface LinkPreview {
   url: string;
@@ -75,6 +75,10 @@ export const api = {
   resolveLink: (t: string) => call<string | null>("notes:resolve", t),
   setFrontmatter: (p: string, patch: Record<string, unknown>) => call<NoteMeta>("notes:setFrontmatter", p, patch),
   listFolders: () => call<string[]>("folders:list"),
+  tagIndex: () => call<{ tag: string; notes: { path: string; title: string }[] }[]>("tags:index"),
+  listTrash: () => call<TrashItem[]>("trash:list"),
+  restoreFromTrash: (name: string) => call<NoteMeta>("trash:restore", name),
+  purgeTrash: (name?: string) => call<number>("trash:purge", name),
   createFolder: (p: string) => call<void>("folders:create", p),
   getState: () => call<VaultState>("state:get"),
   pin: (p: string, pinned: boolean) => call<VaultState>("state:pin", p, pinned),
@@ -144,4 +148,6 @@ export const api = {
 
 /** URL the renderer uses to display a vault file. */
 export const vaultUrl = (rel: string) =>
-  /^(https?:|data:|blob:|ember:)/.test(rel) ? rel : `ember://vault/${rel.split("/").map(encodeURIComponent).join("/")}`;
+  /^(https?:|data:|blob:|ember:|capacitor:)/.test(rel)
+    ? rel
+    : (raw as unknown as { fileUrl?: (r: string) => string }).fileUrl?.(rel) ?? `ember://vault/${rel.split("/").map(encodeURIComponent).join("/")}`;

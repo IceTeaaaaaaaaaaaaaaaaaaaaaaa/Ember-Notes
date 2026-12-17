@@ -123,3 +123,44 @@ describe("due dates and graph", () => {
     expect(g.edges.filter((e) => [e.from, e.to].sort().join() === "A.md,B.md").length).toBe(1);
   });
 });
+
+describe("trash", () => {
+  it("restores a deleted note to its folder and can empty the trash", async () => {
+    await vault.createNote("Trash me", "# hello\n\nSome words here.", "Deep/Folder");
+    await vault.deleteNote("Deep/Folder/Trash me.md");
+    const items = await vault.listTrash();
+    const it1 = items.find((t) => t.title === "Trash me")!;
+    expect(it1.from).toBe("Deep/Folder/Trash me.md");
+    expect(it1.preview).toContain("Some words here");
+    const back = await vault.restoreFromTrash(it1.name);
+    expect(back.path).toBe("Deep/Folder/Trash me.md");
+    expect(await vault.exists("Deep/Folder/Trash me.md")).toBe(true);
+    expect((await vault.listTrash()).some((t) => t.title === "Trash me")).toBe(false);
+
+    await vault.createNote("Gone", "bye", "");
+    await vault.deleteNote("Gone.md");
+    expect(await vault.purgeTrash()).toBeGreaterThan(0);
+    expect(await vault.listTrash()).toEqual([]);
+  });
+  it("never overwrites a note when restoring", async () => {
+    await vault.createNote("Twin", "first", "");
+    await vault.deleteNote("Twin.md");
+    await vault.createNote("Twin", "second", "");
+    const t = (await vault.listTrash()).find((x) => x.title === "Twin")!;
+    const back = await vault.restoreFromTrash(t.name);
+    expect(back.path).toBe("Twin 2.md");
+    expect((await vault.readNote("Twin.md")).body.trim()).toBe("second");
+  });
+});
+
+describe("tag index", () => {
+  it("groups notes by front-matter and inline tags", async () => {
+    await vault.createNote("Tagged A", "---\ntags: [recipe, quick]\n---\nPasta", "");
+    await vault.createNote("Tagged B", "Soup #recipe and #winter", "");
+    const idx = await vault.tagIndex();
+    const recipe = idx.find((t) => t.tag === "recipe")!;
+    expect(recipe.notes.map((n) => n.title).sort()).toEqual(["Tagged A", "Tagged B"]);
+    expect(idx.find((t) => t.tag === "winter")!.notes).toHaveLength(1);
+    expect((await vault.listTags()).find((t) => t.tag === "recipe")!.count).toBe(2);
+  });
+});

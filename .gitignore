@@ -3,3 +3,5 @@ out/
 .e2e/
 *.ember-tmp
 release/
+dist-mobile/
+.e2e-mobile/

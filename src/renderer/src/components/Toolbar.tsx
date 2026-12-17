@@ -1,10 +1,11 @@
 // Unified macOS-style toolbar above the content: title, view controls and actions.
 import { createPortal } from "react-dom";
 import { useEffect, useState, ReactNode } from "react";
-import { Pin, ExternalLink, Trash2, FolderOpen, MoreHorizontal, ListTree, Link2, Copy, Heading, History, FileDown, Globe, LayoutTemplate, Columns2, SquarePlus } from "lucide-react";
+import { Maximize2, Minimize2, Pin, ExternalLink, Trash2, FolderOpen, MoreHorizontal, ListTree, Link2, Copy, Heading, History, FileDown, Globe, LayoutTemplate, Columns2, SquarePlus } from "lucide-react";
 import { useStore, errText } from "../store";
 import { noteToHtml } from "../lib/exporter";
 import { api } from "../api";
+import { MOD } from "../lib/platform";
 import { openMenu } from "./ContextMenu";
 
 /** Views put their own controls in the toolbar with <ToolbarSlot>. */
@@ -19,8 +20,8 @@ export function Toolbar() {
   const notePath = s.view.kind === "note" ? s.view.path : null;
   const pinned = notePath ? s.vaultState.pinned.includes(notePath) : false;
   const parts = notePath ? notePath.replace(/\.md$/, "").split("/") : [];
-  const title = s.view.kind === "note" ? parts[parts.length - 1] : s.view.kind === "board" ? s.view.name : s.view.kind === "graph" ? "Graph" : s.view.kind === "calendar" ? "Calendar" : "";
-  const sub = s.view.kind === "note" ? parts.slice(0, -1).join(" › ") || s.vaultName : s.view.kind === "board" ? "Board" : s.view.kind === "graph" ? "Notes and their links" : s.view.kind === "calendar" ? "Daily notes and due dates" : "";
+  const title = s.view.kind === "note" ? parts[parts.length - 1] : s.view.kind === "board" ? s.view.name : s.view.kind === "graph" ? "Graph" : s.view.kind === "calendar" ? "Calendar" : s.view.kind === "tags" ? (s.view.tag ? `#${s.view.tag}` : "Tags") : s.view.kind === "trash" ? "Trash" : "";
+  const sub = s.view.kind === "note" ? parts.slice(0, -1).join(" › ") || s.vaultName : s.view.kind === "board" ? "Board" : s.view.kind === "graph" ? "Notes and their links" : s.view.kind === "calendar" ? "Daily notes and due dates" : s.view.kind === "tags" ? "Notes grouped by tag" : s.view.kind === "trash" ? "Deleted notes you can bring back" : "";
   const exportAs = async (format: "pdf" | "html") => {
     if (!notePath) return;
     try {
@@ -119,6 +120,9 @@ export function Toolbar() {
       <div id="toolbar-slot" className="tb-group" />
       {notePath && (
         <div className="tb-group">
+          <button className={`icon-btn ${s.focus ? "on" : ""}`} title={`${s.focus ? "Leave" : "Enter"} focus mode (${MOD}Shift+F)`} onClick={() => s.setFocus(!s.focus)}>
+            {s.focus ? <Minimize2 size={16} strokeWidth={1.75} /> : <Maximize2 size={16} strokeWidth={1.75} />}
+          </button>
           <button
             className={`icon-btn ${pinned ? "on" : ""}`}
             title={pinned ? "Unpin" : "Pin"}

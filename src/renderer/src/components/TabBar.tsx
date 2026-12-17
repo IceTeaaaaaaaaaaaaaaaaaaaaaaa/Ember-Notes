@@ -1,12 +1,12 @@
 // Tabs above the content. Drag to reorder, drag onto the right half to open side by side,
 // middle-click or × to close.
 import { useState } from "react";
-import { X, Plus, FileText, SquareKanban, Network, CalendarDays, Sparkles, Columns2 } from "lucide-react";
+import { X, Plus, FileText, SquareKanban, Network, CalendarDays, Sparkles, Columns2, Hash, Trash2 } from "lucide-react";
 import { useStore, viewTitle, View } from "../store";
 import { openMenu } from "./ContextMenu";
 
 export const viewIcon = (v: View, size = 13) =>
-  v.kind === "note" ? <FileText size={size} /> : v.kind === "board" ? <SquareKanban size={size} /> : v.kind === "graph" ? <Network size={size} /> : v.kind === "calendar" ? <CalendarDays size={size} /> : <Sparkles size={size} />;
+  v.kind === "note" ? <FileText size={size} /> : v.kind === "board" ? <SquareKanban size={size} /> : v.kind === "graph" ? <Network size={size} /> : v.kind === "calendar" ? <CalendarDays size={size} /> : v.kind === "tags" ? <Hash size={size} /> : v.kind === "trash" ? <Trash2 size={size} /> : <Sparkles size={size} />;
 
 /** Data type used when a tab is dragged, so the content area can offer the split drop zone. */
 export const TAB_DRAG = "application/x-ember-tab";

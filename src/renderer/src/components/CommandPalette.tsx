@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Search, FileText, SquareKanban as Kanban, SquarePen, Settings, PanelLeft, FolderOpen, ExternalLink, Bot, Sparkles, CalendarDays, CalendarMinus, SunMoon, Palette, ArrowLeft, ArrowRight, LayoutTemplate, Network, CalendarRange, Scissors, SquarePlus, Columns2, History, Bug, Image as ImageIcon, FileType, Zap, Globe } from "lucide-react";
+import { Search, FileText, SquareKanban as Kanban, SquarePen, Settings, PanelLeft, FolderOpen, ExternalLink, Bot, Sparkles, CalendarDays, CalendarMinus, SunMoon, Palette, ArrowLeft, ArrowRight, LayoutTemplate, Network, CalendarRange, Scissors, SquarePlus, Columns2, History, Bug, Image as ImageIcon, FileType, Zap, Globe, Hash, Trash2, Shuffle, Maximize2 } from "lucide-react";
 import { useStore } from "../store";
 import { api, SearchHit } from "../api";
 
@@ -70,6 +70,10 @@ export function CommandPalette() {
       { key: "c:bugs", group: "Commands", label: "New bug & feature tracker", icon: <Bug size={16} />, run: () => s.openTemplates("board") },
       { key: "c:graph", group: "Commands", label: "Open graph view", icon: <Network size={16} />, sub: "Ctrl Shift G", run: () => s.setView({ kind: "graph" }) },
       { key: "c:cal", group: "Commands", label: "Open calendar", icon: <CalendarRange size={16} />, sub: "Ctrl Shift C", run: () => s.setView({ kind: "calendar" }) },
+      { key: "c:tags", group: "Commands", label: "Browse tags", icon: <Hash size={16} />, run: () => s.setView({ kind: "tags" }) },
+      { key: "c:trash", group: "Commands", label: "Open Trash (restore deleted notes)", icon: <Trash2 size={16} />, run: () => s.setView({ kind: "trash" }) },
+      { key: "c:random", group: "Commands", label: "Open a random note", icon: <Shuffle size={16} />, run: () => s.notes.length && s.openNote(s.notes[Math.floor(Math.random() * s.notes.length)].path) },
+      { key: "c:focus", group: "Commands", label: s.focus ? "Leave focus mode" : "Focus mode (hide everything but the note)", icon: <Maximize2 size={16} />, sub: "Ctrl Shift F", run: () => s.setFocus(!s.focus) },
       { key: "c:clip", group: "Commands", label: "Clip a web page", icon: <Scissors size={16} />, run: () => void s.clip() },
       { key: "c:tab", group: "Commands", label: "New tab", icon: <SquarePlus size={16} />, sub: "Ctrl T", run: () => s.openInNewTab() },
       { key: "c:split", group: "Commands", label: s.split ? "Close split view" : "Open this in split view", icon: <Columns2 size={16} />, sub: "Ctrl Shift \\", run: () => (s.split ? s.closeSplit() : s.openInSplit(s.view)) },
@@ -170,6 +174,7 @@ export function CommandPalette() {
                         it.run();
                       }}
                     >
+                      {i === sel && <motion.span layoutId="palette-sel" className="sel-bg" transition={{ type: "spring", stiffness: 700, damping: 44 }} />}
                       {it.icon}
                       <div style={{ minWidth: 0, flex: 1 }}>
                         {it.label}

@@ -8,12 +8,14 @@ export type View =
   | { kind: "board"; name: string }
   | { kind: "graph" }
   | { kind: "calendar" }
+  | { kind: "tags"; tag?: string }
+  | { kind: "trash" }
   | { kind: "empty" };
 export type Pane = "main" | "split";
 export type TemplateMode = "new" | "insert" | "board";
 
 export const viewTitle = (v: View) =>
-  v.kind === "note" ? v.path.replace(/\.md$/, "").split("/").pop()! : v.kind === "board" ? v.name : v.kind === "graph" ? "Graph" : v.kind === "calendar" ? "Calendar" : "New tab";
+  v.kind === "note" ? v.path.replace(/\.md$/, "").split("/").pop()! : v.kind === "board" ? v.name : v.kind === "graph" ? "Graph" : v.kind === "calendar" ? "Calendar" : v.kind === "tags" ? (v.tag ? `#${v.tag}` : "Tags") : v.kind === "trash" ? "Trash" : "New tab";
 
 export interface Toast {
   id: number;
@@ -44,6 +46,8 @@ interface Store {
   mcpPulse: number;
   view: View;
   sidebarOpen: boolean;
+  focus: boolean;
+  setFocus: (v: boolean) => void;
   paletteOpen: boolean;
   settingsOpen: boolean;
   dialog: DialogReq | null;
@@ -138,7 +142,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
   const [templatePicker, setTemplatePicker] = useState<Store["templatePicker"]>(null);
   const [historyFor, setHistoryFor] = useState<string | null>(null);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(() => !window.matchMedia("(max-width: 760px)").matches);
+  const [focus, setFocus] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState("Appearance");
@@ -179,6 +184,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [setViewState]);
   const setView = useCallback(
     (v: View) => {
+      // Phones: the sidebar is a drawer; close it whenever something is opened.
+      if (window.matchMedia("(max-width: 760px)").matches) setSidebarOpen(false);
       // The split pane, when it's the one in use, just shows the new view (no history).
       if (activePaneRef.current === "split" && splitRef.current) {
         setSplit(v);
@@ -458,6 +465,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       mcpPulse,
       view,
       sidebarOpen,
+      focus,
+      setFocus,
       paletteOpen,
       settingsOpen,
       dialog,
@@ -507,7 +516,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setHistoryFor,
       clip,
     }),
-    [notes, folders, vaultState, boards, vaultName, config, mcp, mcpPulse, view, sidebarOpen, paletteOpen, settingsOpen, dialog, toasts, changeTick, setConfig, refresh, openNote, openBoard, openLink, newNote, newBoard, toast, prompt, confirm, closeDialog, setView, renameCurrent, navId, histTick, goBack, goForward, openDaily, settingsTab, openSettings, tabs, activeTab, selectTab, closeTab, openInNewTab, moveTab, split, openInSplit, closeSplit, activePane, setActivePane, templatePicker, openTemplates, closeTemplates, newFromTemplate, newBoardFrom, historyFor, clip],
+    [notes, folders, vaultState, boards, vaultName, config, mcp, mcpPulse, view, sidebarOpen, focus, paletteOpen, settingsOpen, dialog, toasts, changeTick, setConfig, refresh, openNote, openBoard, openLink, newNote, newBoard, toast, prompt, confirm, closeDialog, setView, renameCurrent, navId, histTick, goBack, goForward, openDaily, settingsTab, openSettings, tabs, activeTab, selectTab, closeTab, openInNewTab, moveTab, split, openInSplit, closeSplit, activePane, setActivePane, templatePicker, openTemplates, closeTemplates, newFromTemplate, newBoardFrom, historyFor, clip],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

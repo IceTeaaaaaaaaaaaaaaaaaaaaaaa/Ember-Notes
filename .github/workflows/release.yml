@@ -1,4 +1,4 @@
-# Builds Ember for Windows and publishes a GitHub Release when you push a version tag
+# Builds Ember for Windows and Android and publishes a GitHub Release when you push a version tag
 # (npm run release). Installed copies of Ember find the new version there and update themselves.
 name: Release
 
@@ -17,7 +17,7 @@ jobs:
     steps:
       - run: |
           V="${TAG#v}"
-          NOTES="Windows installer: Ember-Setup-$V.exe. Installed copies update themselves."
+          NOTES="Windows: Ember-Setup-$V.exe (installed copies update themselves). Android: Ember-$V.apk (open it on your phone to install; Ember tells you when a newer one is out)."
           gh release view "$TAG" --repo "$REPO" || gh release create "$TAG" --repo "$REPO" --title "Ember $V" --notes "$NOTES"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -45,3 +45,45 @@ jobs:
       - run: npx electron-builder ${{ matrix.target }} --publish always
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  android:
+    needs: release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+      - run: npm ci
+      - run: npm run build:mobile
+      # Optional: a private signing key from the ANDROID_KEYSTORE_BASE64 secret replaces the repo's key.
+      - name: Signing key from secret
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KS" ]; then
+            echo "$KS" | base64 -d > "$RUNNER_TEMP/ember.p12"
+            echo "EMBER_KEYSTORE=$RUNNER_TEMP/ember.p12" >> "$GITHUB_ENV"
+            echo "EMBER_KEYSTORE_PASSWORD=$KS_PASS" >> "$GITHUB_ENV"
+          fi
+      - name: Build APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace
+      - name: Upload APK to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          V="${TAG#v}"
+          cp android/app/build/outputs/apk/release/app-release.apk "Ember-$V.apk"
+          gh release upload "$TAG" "Ember-$V.apk" --repo "$REPO" --clobber

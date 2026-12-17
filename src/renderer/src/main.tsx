@@ -7,6 +7,7 @@ import "./styles/editor.css";
 import "./styles/boards.css";
 import "./styles/image-editor.css";
 import "./styles/features.css";
+import "./styles/polish.css";
 import { App } from "./App";
 import { StoreProvider } from "./store";
 import { QuickCapture } from "./components/QuickCapture";

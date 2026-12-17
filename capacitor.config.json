@@ -1,0 +1,11 @@
+{
+  "appId": "app.ember.notes",
+  "appName": "Ember",
+  "webDir": "dist-mobile",
+  "backgroundColor": "#000000",
+  "android": { "allowMixedContent": false },
+  "plugins": {
+    "CapacitorHttp": { "enabled": true },
+    "StatusBar": { "overlaysWebView": true, "style": "DARK", "backgroundColor": "#00000000" }
+  }
+}

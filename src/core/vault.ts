@@ -15,6 +15,14 @@ export interface NoteMeta {
   size: number;
 }
 
+export interface TrashItem {
+  name: string; // file name inside .trash
+  title: string;
+  from: string; // original vault path
+  deletedAt: number;
+  preview: string;
+}
+
 export interface Note extends NoteMeta {
   content: string; // full file text, frontmatter included
   frontmatter: Record<string, unknown>;
@@ -387,10 +395,84 @@ export class Vault {
     let n = 2;
     while (existsSync(dest)) dest = path.join(trash, `${note.title} ${n++}.md`);
     await fs.rename(this.abs(note.path), dest);
+    const log = await this.readTrashLog();
+    log[path.basename(dest)] = { from: note.path, at: Date.now() };
+    await this.writeTrashLog(log);
     await this.updateState((s) => ({
       pinned: s.pinned.filter((p) => p !== note.path),
       recent: s.recent.filter((p) => p !== note.path),
     }));
+  }
+
+  // ---------- trash ----------
+
+  private trashLogPath() {
+    return this.abs(`${EMBER_DIR}/trash.json`);
+  }
+  private async readTrashLog(): Promise<Record<string, { from: string; at: number }>> {
+    try {
+      return JSON.parse(await fs.readFile(this.trashLogPath(), "utf8"));
+    } catch {
+      return {};
+    }
+  }
+  private async writeTrashLog(log: Record<string, { from: string; at: number }>) {
+    await fs.mkdir(path.dirname(this.trashLogPath()), { recursive: true });
+    await fs.writeFile(this.trashLogPath(), JSON.stringify(log, null, 2), "utf8");
+  }
+
+  /** Notes in .trash, newest first, with where they came from when Ember moved them there. */
+  async listTrash(): Promise<TrashItem[]> {
+    const dir = this.abs(TRASH_DIR);
+    let names: string[] = [];
+    try {
+      names = (await fs.readdir(dir)).filter((n) => n.toLowerCase().endsWith(".md"));
+    } catch {
+      return [];
+    }
+    const log = await this.readTrashLog();
+    const out: TrashItem[] = [];
+    for (const name of names) {
+      try {
+        const st = await fs.stat(path.join(dir, name));
+        const text = await fs.readFile(path.join(dir, name), "utf8");
+        const body = safeMatter(text).content.replace(/<!--[\s\S]*?-->/g, "").replace(/\s+/g, " ").trim();
+        out.push({ name, title: path.basename(name, ".md"), from: log[name]?.from ?? name, deletedAt: log[name]?.at ?? st.mtimeMs, preview: body.slice(0, 140) });
+      } catch {
+        /* gone */
+      }
+    }
+    return out.sort((a, b) => b.deletedAt - a.deletedAt);
+  }
+
+  /** Puts a trashed note back where it was (or at the vault root), never overwriting. */
+  async restoreFromTrash(name: string): Promise<NoteMeta> {
+    const src = path.join(this.abs(TRASH_DIR), path.basename(name));
+    if (!existsSync(src)) throw new Error(`Not in the trash: ${name}`);
+    const log = await this.readTrashLog();
+    let target = this.normalizeNotePath(log[path.basename(name)]?.from ?? path.basename(name));
+    const base = target.slice(0, -3);
+    for (let n = 2; existsSync(this.abs(target)); n++) target = `${base} ${n}.md`;
+    await fs.mkdir(path.dirname(this.abs(target)), { recursive: true });
+    await fs.rename(src, this.abs(target));
+    delete log[path.basename(name)];
+    await this.writeTrashLog(log);
+    this.invalidate();
+    const st = await fs.stat(this.abs(target));
+    const folder = target.includes("/") ? target.slice(0, target.lastIndexOf("/")) : "";
+    return { path: target, title: path.basename(target, ".md"), folder, mtime: st.mtimeMs, size: st.size };
+  }
+
+  /** Deletes trashed notes for good: one by name, or all of them. */
+  async purgeTrash(name?: string): Promise<number> {
+    const items = name ? [path.basename(name)] : (await this.listTrash()).map((t) => t.name);
+    const log = await this.readTrashLog();
+    for (const n of items) {
+      await fs.rm(path.join(this.abs(TRASH_DIR), n), { force: true });
+      delete log[n];
+    }
+    await this.writeTrashLog(log);
+    return items.length;
   }
 
   /** Moves/renames a note and rewrites [[links]] to it when its title changes. */
@@ -497,7 +579,12 @@ export class Vault {
   }
 
   async listTags(): Promise<{ tag: string; count: number }[]> {
-    const counts = new Map<string, number>();
+    return (await this.tagIndex()).map(({ tag, notes }) => ({ tag, count: notes.length }));
+  }
+
+  /** Every tag with the notes that use it (front-matter tags and inline #tags), most used first. */
+  async tagIndex(): Promise<{ tag: string; notes: { path: string; title: string }[] }[]> {
+    const byTag = new Map<string, { path: string; title: string }[]>();
     for (const meta of await this.listNotes()) {
       const text = await fs.readFile(this.abs(meta.path), "utf8");
       const parsed = safeMatter(text);
@@ -506,9 +593,13 @@ export class Vault {
       if (Array.isArray(fmTags)) fmTags.forEach((t) => tags.add(String(t)));
       else if (typeof fmTags === "string") fmTags.split(/[,\s]+/).filter(Boolean).forEach((t) => tags.add(t));
       for (const m of parsed.content.matchAll(/(?:^|\s)#([\p{L}\p{N}_\-/]+)/gu)) tags.add(m[1]);
-      tags.forEach((t) => counts.set(t, (counts.get(t) ?? 0) + 1));
+      tags.forEach((t) => {
+        const list = byTag.get(t) ?? [];
+        list.push({ path: meta.path, title: meta.title });
+        byTag.set(t, list);
+      });
     }
-    return [...counts.entries()].map(([tag, count]) => ({ tag, count })).sort((a, b) => b.count - a.count);
+    return [...byTag.entries()].map(([tag, notes]) => ({ tag, notes })).sort((a, b) => b.notes.length - a.notes.length || a.tag.localeCompare(b.tag));
   }
 
   // ---------- attachments & media ----------
