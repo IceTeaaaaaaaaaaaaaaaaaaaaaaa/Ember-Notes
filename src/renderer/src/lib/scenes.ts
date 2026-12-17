@@ -31,7 +31,7 @@ export interface SceneInfo {
 
 export const SCENES: SceneInfo[] = [
   { id: "glow", name: "Glow", blurb: "Soft light drifting behind the glass", glow: [null, null, "255, 122, 26"], base: ["#000", "#000"], baseLight: ["#ececf0", "#ececf0"], preview: "radial-gradient(circle at 30% 70%, rgba(var(--accent-rgb),.8), transparent 60%), #000" },
-  { id: "contours", name: "Contours", blurb: "Flowing map lines that change with each page and follow your cursor", glow: [null, "120, 90, 255", null], base: ["#050507", "#000"], baseLight: ["#f2f2f5", "#e9e9ee"], preview: "repeating-radial-gradient(circle at 40% 60%, transparent 0 6px, rgba(255,255,255,.35) 6px 7px), #0b0b10" },
+  { id: "contours", name: "Contours", blurb: "Topographic lines that flow, reshape on every page and bend around your cursor", glow: [null, null, null], base: ["#000", "#000"], baseLight: ["#f2f2f5", "#e9e9ee"], preview: "repeating-radial-gradient(circle at 40% 60%, transparent 0 6px, rgba(255,255,255,.35) 6px 7px), #0b0b10" },
   { id: "winter", name: "Winter", blurb: "Cozy snowfall, fairy lights and a warm fire glow", glow: ["255, 150, 60", "120, 170, 255", "255, 190, 120"], base: ["#07101f", "#000"], baseLight: ["#eef4fb", "#e3ebf5"], preview: "radial-gradient(circle at 50% 100%, rgba(255,150,60,.7), transparent 55%), linear-gradient(#0c1a33, #000)" },
   { id: "autumn", name: "Autumn", blurb: "Falling leaves in warm amber light", glow: ["255, 120, 30", "200, 60, 20", "255, 180, 60"], base: ["#140904", "#000"], baseLight: ["#f8efe6", "#f1e3d4"], preview: "radial-gradient(circle at 30% 70%, rgba(255,120,30,.8), transparent 60%), #1a0b04" },
   { id: "halloween", name: "Halloween", blurb: "A harvest moon, bats and drifting fog", glow: ["150, 60, 255", "255, 110, 0", "90, 20, 160"], base: ["#0c0614", "#000"], baseLight: ["#f1ecf6", "#e8e0f0"], preview: "radial-gradient(circle at 70% 30%, rgba(255,140,40,.9) 0 14%, transparent 15%), radial-gradient(circle at 30% 70%, rgba(150,60,255,.7), transparent 60%), #0c0614" },
@@ -111,130 +111,105 @@ function makeNoise(seed: number) {
   };
 }
 
-/** Page → hue shift and seed, so every view gets its own map. */
-const PAGE_LOOK: Record<string, { seed: number; colors: [number, number, number][] }> = {
-  note: { seed: 11, colors: [] }, // accent
-  board: { seed: 23, colors: [[90, 130, 255], [170, 90, 255]] },
-  calendar: { seed: 37, colors: [[0, 200, 190], [80, 160, 255]] },
-  graph: { seed: 41, colors: [[190, 90, 255], [255, 80, 170]] },
-  tags: { seed: 53, colors: [[255, 90, 150], [255, 160, 60]] },
-  trash: { seed: 67, colors: [[255, 80, 70], [255, 150, 90]] },
-  empty: { seed: 79, colors: [] },
-};
+/** Page → seed, so every view gets its own map (same idea as Ember Music). */
+const PAGE_SEED: Record<string, number> = { note: 1, board: 2, calendar: 3, graph: 4, tags: 5, trash: 6, empty: 0 };
 
-/** Revolut-style topographic lines: rendered once per page, then moved with the pointer. */
+/** Topographic lines, ported from Ember Music: drawn live, slowly flowing, a hill rises under
+ *  the cursor so the lines bend around it, and a page change morphs into a new shape. */
 function contours(): Animator {
-  let layer: HTMLCanvasElement | null = null;
-  let prev: HTMLCanvasElement | null = null;
-  let fade = 1;
-  let key = "";
-  let size = "";
-  const render = (w: number, h: number, page: string, accent: [number, number, number], light: boolean) => {
-    const look = PAGE_LOOK[page] ?? PAGE_LOOK.empty;
-    const pad = 80;
-    const W = w + pad * 2;
-    const H = h + pad * 2;
-    const c = document.createElement("canvas");
-    c.width = W;
-    c.height = H;
-    const g = c.getContext("2d")!;
-    const noise = makeNoise(look.seed);
-    const step = 10;
-    const cols = Math.ceil(W / step) + 1;
-    const rows = Math.ceil(H / step) + 1;
-    const field = new Float32Array(cols * rows);
-    const sc = 1 / 520;
-    for (let j = 0; j < rows; j++)
-      for (let i = 0; i < cols; i++) {
-        const x = i * step * sc;
-        const y = j * step * sc;
-        field[j * cols + i] = noise(x, y) * 0.75 + noise(x * 2.1 + 9, y * 2.1 + 3) * 0.25 + (j / rows) * 0.35;
-      }
-    const cA = look.colors[0] ?? accent;
-    const cB = look.colors[1] ?? [Math.min(255, accent[0] + 60), Math.max(0, accent[1] - 40), Math.min(255, accent[2] + 120)];
-    const levels = 22;
-    g.lineWidth = 1.25;
-    for (let L = 0; L < levels; L++) {
-      const iso = -0.45 + (L / levels) * 1.25;
-      const t = L / (levels - 1);
-      const col = cA.map((v, k) => Math.round(v + (cB[k] - v) * t));
-      const alpha = light ? 0.22 + 0.16 * Math.sin(t * Math.PI) : 0.2 + 0.32 * Math.sin(t * Math.PI);
-      g.strokeStyle = `rgba(${col.join(",")},${alpha})`;
-      g.beginPath();
-      for (let j = 0; j < rows - 1; j++)
-        for (let i = 0; i < cols - 1; i++) {
-          const a = field[j * cols + i];
-          const b = field[j * cols + i + 1];
-          const cc = field[(j + 1) * cols + i + 1];
-          const d = field[(j + 1) * cols + i];
-          const idx = (a > iso ? 8 : 0) | (b > iso ? 4 : 0) | (cc > iso ? 2 : 0) | (d > iso ? 1 : 0);
-          if (idx === 0 || idx === 15) continue;
-          const x = i * step;
-          const y = j * step;
-          const lerpP = (va: number, vb: number) => (iso - va) / (vb - va);
-          const top = [x + step * lerpP(a, b), y];
-          const right = [x + step, y + step * lerpP(b, cc)];
-          const bottom = [x + step * lerpP(d, cc), y + step];
-          const left = [x, y + step * lerpP(a, d)];
-          const seg = (p: number[], q: number[]) => {
-            g.moveTo(p[0], p[1]);
-            g.lineTo(q[0], q[1]);
-          };
-          switch (idx) {
-            case 1: case 14: seg(left, bottom); break;
-            case 2: case 13: seg(bottom, right); break;
-            case 3: case 12: seg(left, right); break;
-            case 4: case 11: seg(top, right); break;
-            case 5: seg(left, top); seg(bottom, right); break;
-            case 6: case 9: seg(top, bottom); break;
-            case 7: case 8: seg(left, top); break;
-            case 10: seg(left, bottom); seg(top, right); break;
-          }
-        }
-      g.stroke();
-    }
-    return c;
-  };
+  const noise = makeNoise(1337);
+  const cell = 16;
+  const levels = 13;
+  let cur = NaN;
+  let prev = 0;
+  let mix = 1;
+  let skip = false;
+  let v = new Float32Array(0);
+  const field = (x: number, y: number, off: number, t: number) =>
+    noise(x + off, y - off * 0.6 + t * 0.012) * 0.75 + noise(x * 2.3 - off, y * 2.3 + t * 0.02) * 0.3;
+  let cols = 0;
+  let rows = 0;
   return {
-    draw(f) {
-      const k = `${f.page}|${f.accent.join()}|${f.light}`;
-      const sz = `${f.w}x${f.h}`;
-      if (k !== key || sz !== size || !layer) {
-        prev = sz === size ? layer : null;
-        layer = render(f.w, f.h, f.page, f.accent, f.light);
-        fade = prev ? 0 : 1;
-        key = k;
-        size = sz;
+    draw({ ctx, w, h, t, dt, mx, my, page, accent, light }) {
+      const seed = PAGE_SEED[page] ?? 7;
+      if (Number.isNaN(cur)) cur = seed;
+      if (seed !== cur) {
+        prev = cur;
+        cur = seed;
+        mix = 0;
       }
-      fade = Math.min(1, fade + f.dt * 1.8);
-      const { ctx } = f;
-      // Lines drift slowly and lean away from the pointer (parallax).
-      const ox = -80 + f.mx * -34 + Math.sin(f.t * 0.07) * 14;
-      const oy = -80 + f.my * -26 + Math.cos(f.t * 0.05) * 10;
-      ctx.save();
-      ctx.translate(f.w / 2, f.h / 2);
-      ctx.rotate(f.mx * 0.012);
-      ctx.scale(1 + Math.sin(f.t * 0.09) * 0.01, 1 + Math.sin(f.t * 0.09) * 0.01);
-      ctx.translate(-f.w / 2, -f.h / 2);
-      if (prev && fade < 1) {
-        ctx.globalAlpha = 1 - fade;
-        ctx.drawImage(prev, ox, oy);
+      mix = Math.min(1, mix + dt / 1.3);
+      const e = mix * mix * (3 - 2 * mix);
+      // Recompute the height field at ~30 fps (like Music); the lines are redrawn every frame.
+      skip = !skip;
+      const c = Math.ceil(w / cell) + 1;
+      const r = Math.ceil(h / cell) + 1;
+      if (c !== cols || r !== rows) {
+        cols = c;
+        rows = r;
+        v = new Float32Array(cols * rows);
+        skip = false;
       }
-      ctx.globalAlpha = fade;
-      ctx.drawImage(layer, ox, oy);
-      ctx.restore();
-      ctx.globalAlpha = 1;
-      // A soft light under the cursor brightens the nearby lines.
-      const cx = f.w / 2 + f.mx * f.w * 0.5;
-      const cy = f.h / 2 + f.my * f.h * 0.5;
-      const gr = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(f.w, f.h) * 0.35);
-      gr.addColorStop(0, `rgba(${f.accent.join(",")},${f.light ? 0.06 : 0.09})`);
-      gr.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = gr;
-      ctx.fillRect(0, 0, f.w, f.h);
+      if (!skip || e < 1) {
+        const sx = 0.0016;
+        const pxm = ((mx + 1) / 2) * w;
+        const pym = ((my + 1) / 2) * h;
+        const r2 = (Math.min(w, h) * 0.32) ** 2;
+        for (let j = 0; j < rows; j++)
+          for (let i = 0; i < cols; i++) {
+            const x = i * cell;
+            const y = j * cell;
+            let n = field(x * sx, y * sx, cur * 7.3, t);
+            if (e < 1) n = field(x * sx, y * sx, prev * 7.3, t) * (1 - e) + n * e;
+            const dx = x - pxm;
+            const dy = y - pym;
+            n += 0.32 * Math.exp(-(dx * dx + dy * dy) / r2); // the cursor lifts a hill under it
+            v[j * cols + i] = n;
+          }
+      }
+      const acc = accent.join(",");
+      ctx.lineWidth = 1.2;
+      ctx.lineJoin = "round";
+      for (let L = 0; L < levels; L++) {
+        const iso = -0.55 + (L / (levels - 1)) * 1.25;
+        const strong = L % 4 === 0;
+        ctx.strokeStyle = light ? `rgba(0,0,0,${strong ? 0.16 : 0.08})` : strong ? `rgba(${acc},0.45)` : `rgba(255,255,255,${0.12 + (L / levels) * 0.1})`;
+        ctx.beginPath();
+        for (let j = 0; j < rows - 1; j++)
+          for (let i = 0; i < cols - 1; i++) {
+            const a = v[j * cols + i];
+            const b = v[j * cols + i + 1];
+            const cc = v[(j + 1) * cols + i + 1];
+            const d = v[(j + 1) * cols + i];
+            const k = (a > iso ? 8 : 0) | (b > iso ? 4 : 0) | (cc > iso ? 2 : 0) | (d > iso ? 1 : 0);
+            if (k === 0 || k === 15) continue;
+            const x = i * cell;
+            const y = j * cell;
+            const top = (): [number, number] => [x + cell * ((iso - a) / (b - a)), y];
+            const right = (): [number, number] => [x + cell, y + cell * ((iso - b) / (cc - b))];
+            const bottom = (): [number, number] => [x + cell * ((iso - d) / (cc - d)), y + cell];
+            const left = (): [number, number] => [x, y + cell * ((iso - a) / (d - a))];
+            const seg = (p: [number, number], q: [number, number]) => {
+              ctx.moveTo(p[0], p[1]);
+              ctx.lineTo(q[0], q[1]);
+            };
+            switch (k) {
+              case 1: case 14: seg(left(), bottom()); break;
+              case 2: case 13: seg(bottom(), right()); break;
+              case 3: case 12: seg(left(), right()); break;
+              case 4: case 11: seg(top(), right()); break;
+              case 5: seg(left(), top()); seg(bottom(), right()); break;
+              case 6: case 9: seg(top(), bottom()); break;
+              case 7: case 8: seg(left(), top()); break;
+              case 10: seg(top(), right()); seg(left(), bottom()); break;
+            }
+          }
+        ctx.stroke();
+      }
     },
   };
 }
+
 
 interface P {
   x: number;
