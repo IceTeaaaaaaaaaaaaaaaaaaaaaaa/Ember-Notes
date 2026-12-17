@@ -15,7 +15,7 @@
   --accent-text: #ffc49a;
   --glow-rgb: 255, 159, 10;
   --glow-strength: 0.6;
-  --bg-0: #08080a;
+  --bg-0: #000000;
   --editor-size: 15px;
   --editor-width: 780px;
 }
@@ -106,4 +106,12 @@ html.light .seg-bg {
 /* Code colors come from a dark syntax theme; deepen them so they read on light paper. */
 html.light .ember-editor [data-content-type="codeBlock"] pre {
   filter: brightness(0.62) saturate(1.5);
+}
+
+/* dark mode: pure black base under the glass */
+html:not(.light) body {
+  background: #000;
+}
+html:not(.light) .backdrop {
+  background: radial-gradient(1200px 800px at 85% -10%, rgba(var(--accent-rgb), 0.07), transparent 60%), #000;
 }
