@@ -108,10 +108,50 @@ html.light .ember-editor [data-content-type="codeBlock"] pre {
   filter: brightness(0.62) saturate(1.5);
 }
 
-/* dark mode: pure black base under the glass */
+/* Dark mode matches Ember Music: pure black, black-tinted glass, soft drifting orange glow. */
 html:not(.light) body {
   background: #000;
 }
 html:not(.light) .backdrop {
-  background: radial-gradient(1200px 800px at 85% -10%, rgba(var(--accent-rgb), 0.07), transparent 60%), #000;
+  background: #000;
+}
+html:not(.light) .backdrop .blob {
+  opacity: 1 !important;
+}
+html:not(.light) .backdrop .b1 {
+  width: 820px;
+  height: 820px;
+  left: -220px;
+  top: 34%;
+  background: radial-gradient(circle, rgba(var(--glow-rgb), 0.22), rgba(var(--glow-rgb), 0.07) 38%, transparent 70%);
+}
+html:not(.light) .backdrop .b2 {
+  width: 700px;
+  height: 700px;
+  right: -160px;
+  top: -200px;
+  background: radial-gradient(circle, rgba(var(--glow-rgb), 0.18), rgba(var(--glow-rgb), 0.05) 38%, transparent 70%);
+}
+html:not(.light) .backdrop .b3 {
+  width: 640px;
+  height: 640px;
+  right: 22%;
+  bottom: -260px;
+  background: radial-gradient(circle, rgba(255, 122, 26, 0.15), rgba(255, 122, 26, 0.04) 38%, transparent 70%);
+}
+html:not(.light) .sidebar,
+html:not(.light) .platform-darwin .sidebar {
+  background: rgba(0, 0, 0, 0.45);
+}
+html:not(.light) .content {
+  background: rgba(0, 0, 0, 0.55);
+}
+html:not(.light) .glass {
+  background: rgba(12, 12, 13, 0.72);
+}
+html:not(.light) .settings-win {
+  background: rgba(8, 8, 9, 0.8);
+}
+html:not(.light) .modal.glass {
+  background: rgba(12, 12, 13, 0.96);
 }
