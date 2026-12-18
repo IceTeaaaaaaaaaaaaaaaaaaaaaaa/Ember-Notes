@@ -1,0 +1,147 @@
+/* ====================================================================
+   Notes' own surfaces on the shared flat liquid glass (ember-ui.css).
+   Loaded after ember-ui.css. Covers what only Notes has: the editor's
+   menus (BlockNote / Mantine), boards, whiteboard and the dotted canvas.
+   ==================================================================== */
+
+/* ---------------------------------------------------------------- dotted canvas
+   No more solid black slab: the theme shows through and the dots fade out
+   toward the toolbar above and the sides, so the canvas blends in. */
+.board,
+.wb {
+  position: relative;
+  isolation: isolate;
+  background-color: transparent !important;
+  background-image: none !important;
+}
+.board::before,
+.wb::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: var(--dots);
+  background-size: var(--dot-size, 22px 22px);
+  background-position: var(--dot-pos, 0 0);
+  -webkit-mask-image:
+    linear-gradient(90deg, transparent, #000 90px, #000 calc(100% - 90px), transparent),
+    linear-gradient(180deg, transparent, #000 80px, #000 calc(100% - 60px), transparent);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(90deg, transparent, #000 90px, #000 calc(100% - 90px), transparent),
+    linear-gradient(180deg, transparent, #000 80px, #000 calc(100% - 60px), transparent);
+  mask-composite: intersect;
+}
+
+/* ---------------------------------------------------------------- kanban */
+.board-col {
+  border-radius: var(--r-lg);
+  background: rgba(var(--fg), 0.045) !important;
+  backdrop-filter: blur(18px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
+  box-shadow: var(--flat-rim), 0 12px 30px -18px rgba(0, 0, 0, 0.5);
+}
+.board-col.drag-over {
+  box-shadow:
+    inset 0 0 0 1.5px rgba(var(--accent-rgb), 0.6),
+    0 12px 30px -18px rgba(0, 0, 0, 0.5);
+}
+.kcard {
+  border-radius: var(--r-md);
+  background: rgba(var(--fg), 0.06) !important;
+  box-shadow: inset 0 0 0 1px rgba(var(--fg), 0.06);
+}
+.kcard:hover {
+  background: rgba(var(--fg), 0.09) !important;
+}
+html.light .board-col {
+  background: rgba(255, 255, 255, 0.55) !important;
+}
+html.light .kcard {
+  background: rgba(255, 255, 255, 0.85) !important;
+}
+
+/* ---------------------------------------------------------------- whiteboard */
+.wb-card,
+.wb-note,
+.wb-link {
+  border-radius: var(--r-md);
+  box-shadow: var(--flat-rim), 0 8px 22px -14px rgba(0, 0, 0, 0.5);
+}
+.wb-card,
+.wb-link {
+  background: rgba(var(--fg), 0.06) !important;
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+}
+html.light .wb-card,
+html.light .wb-link {
+  background: rgba(255, 255, 255, 0.8) !important;
+}
+.wb-group {
+  border-radius: var(--r-lg);
+  background: rgba(var(--fg), 0.03);
+  box-shadow: var(--flat-rim);
+}
+
+/* ---------------------------------------------------------------- editor menus
+   Slash menu, formatting toolbar, link toolbar, Mantine menus and popovers:
+   the same frosted sheet as the app's menus, with a soft tinted selection. */
+.bn-container .bn-toolbar,
+.bn-container .bn-suggestion-menu,
+.bn-container .bn-grid-suggestion-menu,
+.mantine-Menu-dropdown,
+.mantine-Popover-dropdown,
+.bn-container .bn-panel,
+.bn-container .bn-link-toolbar {
+  background: rgba(var(--g-30-30-34), 0.78) !important;
+  backdrop-filter: blur(24px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(160%) !important;
+  box-shadow: var(--flat-rim), 0 24px 60px -20px rgba(0, 0, 0, 0.6) !important;
+  border-radius: var(--r-lg) !important;
+}
+html.light .bn-container .bn-toolbar,
+html.light .bn-container .bn-suggestion-menu,
+html.light .bn-container .bn-grid-suggestion-menu,
+html.light .mantine-Menu-dropdown,
+html.light .mantine-Popover-dropdown,
+html.light .bn-container .bn-panel,
+html.light .bn-container .bn-link-toolbar {
+  background: rgba(255, 255, 255, 0.82) !important;
+  box-shadow: var(--flat-rim), 0 18px 44px -20px rgba(0, 0, 0, 0.2) !important;
+}
+.bn-container .bn-suggestion-menu-item,
+.mantine-Menu-item {
+  border-radius: var(--r-sm) !important;
+}
+.bn-container .bn-suggestion-menu-item[aria-selected="true"],
+.bn-container .bn-suggestion-menu-item:hover {
+  background: var(--sel-bg) !important;
+}
+.bn-container .bn-suggestion-menu-item[aria-selected="true"] .bn-mt-suggestion-menu-item-title,
+.bn-container .bn-suggestion-menu-item:hover .bn-mt-suggestion-menu-item-title {
+  color: var(--text) !important;
+}
+.bn-container .bn-suggestion-menu-item[aria-selected="true"] .bn-mt-suggestion-menu-item-subtitle,
+.bn-container .bn-suggestion-menu-item:hover .bn-mt-suggestion-menu-item-subtitle {
+  color: var(--text-2, rgba(var(--fg), 0.6)) !important;
+}
+.bn-container .bn-mt-suggestion-menu-item-section[data-position="left"],
+.bn-container .bn-suggestion-menu-item[aria-selected="true"] .bn-mt-suggestion-menu-item-section[data-position="left"],
+.bn-container .bn-suggestion-menu-item:hover .bn-mt-suggestion-menu-item-section[data-position="left"] {
+  background: rgba(var(--accent-rgb), 0.12) !important;
+  color: var(--accent) !important;
+  border-radius: var(--r-sm) !important;
+}
+.bn-container .bn-toolbar .mantine-Button-root,
+.bn-container .bn-toolbar button {
+  border-radius: var(--r-sm) !important;
+}
+
+/* the editor's text area counts as keyboard focus, so the global focus ring framed the whole note */
+.bn-editor:focus,
+.bn-editor:focus-visible,
+.ember-editor [contenteditable]:focus-visible {
+  outline: none !important;
+}

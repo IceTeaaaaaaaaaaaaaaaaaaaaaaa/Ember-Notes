@@ -9,6 +9,7 @@ import "./styles/image-editor.css";
 import "./styles/features.css";
 import "./styles/polish.css";
 import "./styles/ember-ui.css";
+import "./styles/flat.css";
 import { App } from "./App";
 import { StoreProvider } from "./store";
 import { QuickCapture } from "./components/QuickCapture";

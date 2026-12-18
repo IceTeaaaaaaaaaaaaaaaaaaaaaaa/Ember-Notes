@@ -517,7 +517,7 @@ export function Whiteboard({ board }: { board: string }) {
     <div
       ref={rootRef}
       className={`wb ${dropping ? "dropping" : ""}`}
-      style={{ cursor, backgroundSize: `${22 * v.zoom}px ${22 * v.zoom}px`, backgroundPosition: `${v.x}px ${v.y}px` }}
+      style={{ cursor, "--dot-size": `${22 * v.zoom}px ${22 * v.zoom}px`, "--dot-pos": `${v.x}px ${v.y}px` } as React.CSSProperties}
       onPointerDown={onBackgroundDown}
       onDoubleClick={(e) => {
         if ((e.target as HTMLElement).closest("[data-node-id], .wb-tools, .wb-zoom, .wb-float")) return;
