@@ -110,7 +110,7 @@ export function Toolbar() {
 
   return (
     <header className={`toolbar drag ${s.sidebarOpen ? "" : "solo"}`} onDoubleClick={(e) => e.target === e.currentTarget && api.windowControl("maximize")}>
-      {title && (
+      {title && !notePath && (
         <div className="tb-title">
           <b>{title}</b>
           {sub && <span>{sub}</span>}

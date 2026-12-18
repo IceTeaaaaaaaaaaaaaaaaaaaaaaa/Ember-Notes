@@ -102,7 +102,7 @@ await page.locator(".drawer-scrim").click({ position: { x: 380, y: 420 } });
 await page.waitForTimeout(400);
 
 // Boards and search on the phone
-await page.locator(".top-search").click();
+await page.locator(".bottom-nav button", { hasText: "Search" }).click();
 await page.keyboard.type("milk");
 await page.waitForTimeout(500);
 check("search finds note contents", (await page.locator(".palette-item").allInnerTexts()).some((t) => t.includes("Groceries")));
@@ -110,7 +110,9 @@ await page.screenshot({ path: path.join(shots, "6-search.png") });
 await page.keyboard.press("Escape");
 
 // Light mode
-await page.locator(".topbar .theme-toggle").click();
+await page.locator(".bottom-nav button", { hasText: "Search" }).click();
+await page.keyboard.type("toggle light");
+await page.locator(".palette-item", { hasText: "Toggle light" }).click();
 await page.waitForTimeout(900);
 check("light mode switches", await page.evaluate(() => document.documentElement.classList.contains("light")));
 await page.screenshot({ path: path.join(shots, "7-light.png") });

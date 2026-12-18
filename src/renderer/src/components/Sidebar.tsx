@@ -3,14 +3,12 @@ import { AnimatePresence, motion } from "motion/react";
 import {
   SquarePen,
   Pin,
-  Clock,
   SquareKanban as Kanban,
   Folder,
   FolderOpen,
   FileText,
   ChevronDown,
   Plus,
-  Settings as Gear,
   Trash2,
   Pencil,
   PinOff,
@@ -23,7 +21,7 @@ import {
   LayoutTemplate,
   Hash,
 } from "lucide-react";
-import { useStore, errText } from "../store";
+import { useStore, errText, View } from "../store";
 import { api, NoteMeta } from "../api";
 import { openMenu } from "./ContextMenu";
 import { MOD } from "../lib/platform";
@@ -256,10 +254,6 @@ export function Sidebar() {
   );
 
   const pinned = s.vaultState.pinned.map((p) => byPath.get(p)).filter(Boolean) as NoteMeta[];
-  const recent = s.vaultState.recent
-    .map((p) => byPath.get(p))
-    .filter((n): n is NoteMeta => !!n && !s.vaultState.pinned.includes(n.path))
-    .slice(0, 5);
 
   const http = s.mcp?.http.running;
   const tunnelOn = s.mcp?.tunnel.state === "on";
@@ -267,23 +261,22 @@ export function Sidebar() {
   return (
     <aside className="sidebar liquid">
       <div className="sidebar-scroll">
-        <div className="side-nav">
-          <div className={`item ${s.view.kind === "calendar" ? "active" : ""}`} onClick={() => s.setView({ kind: "calendar" })}>
-            <CalendarDays size={16} />
-            <span className="label">Calendar</span>
-          </div>
-          <div className={`item ${s.view.kind === "graph" ? "active" : ""}`} onClick={() => s.setView({ kind: "graph" })}>
-            <Network size={16} />
-            <span className="label">Graph</span>
-          </div>
-          <div className={`item ${s.view.kind === "tags" ? "active" : ""}`} onClick={() => s.setView({ kind: "tags" })}>
-            <Hash size={16} />
-            <span className="label">Tags</span>
-          </div>
-          <div className={`item ${s.view.kind === "trash" ? "active" : ""}`} onClick={() => s.setView({ kind: "trash" })}>
-            <Trash2 size={16} />
-            <span className="label">Trash</span>
-          </div>
+        <div className="side-nav quick">
+          {(
+            [
+              ["calendar", "Calendar", CalendarDays],
+              ["graph", "Graph", Network],
+              ["tags", "Tags", Hash],
+              ["trash", "Trash", Trash2],
+            ] as const
+          ).map(([kind, label, Icon]) => (
+            <button key={kind} className={`item qa ${s.view.kind === kind ? "active" : ""}`} onClick={() => s.setView({ kind } as View)}>
+              <span className="qa-ico">
+                <Icon size={18} strokeWidth={1.9} />
+              </span>
+              <span className="label">{label}</span>
+            </button>
+          ))}
         </div>
         {pinned.length > 0 && (
           <Section id="pinned" title="Pinned" icon={<Pin size={11} />}>
@@ -292,13 +285,7 @@ export function Sidebar() {
             ))}
           </Section>
         )}
-        {recent.length > 0 && (
-          <Section id="recent" title="Recent" icon={<Clock size={11} />}>
-            {recent.map((n) => (
-              <NoteItem key={n.path} n={n} icon={<Clock size={16} />} />
-            ))}
-          </Section>
-        )}
+        {s.boards.length > 0 && (
         <Section id="boards" title="Boards" icon={<Kanban size={11} />} onAdd={() => s.newBoard()}>
           {s.boards.map((b) => (
             <div
@@ -316,13 +303,8 @@ export function Sidebar() {
               <span className="label">{b.name}</span>
             </div>
           ))}
-          {s.boards.length === 0 && (
-            <div className="item" onClick={() => s.newBoard()} style={{ color: "var(--faint)" }}>
-              <Plus size={16} />
-              <span className="label">New board</span>
-            </div>
-          )}
         </Section>
+        )}
         <Section id="folders" title={s.vaultName || "Notes"} icon={<Folder size={11} />} onAdd={() => s.newNote()}>
           <div
             onContextMenu={(e) => e.target === e.currentTarget && folderMenu(e, "")}
@@ -341,9 +323,6 @@ export function Sidebar() {
           <span key={s.mcpPulse} className={`dot ${tunnelOn ? "warn" : http ? "live" : ""} ${s.mcpPulse ? "pulse" : ""}`} />
           {tunnelOn ? "AI connected · public tunnel" : http ? "AI ready · MCP" : "MCP off"}
         </div>
-        <button className="icon-btn" title="Settings (Ctrl+,)" onClick={() => s.setSettingsOpen(true)}>
-          <Gear size={16} />
-        </button>
       </div>
     </aside>
   );

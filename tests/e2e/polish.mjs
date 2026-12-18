@@ -88,7 +88,8 @@ await win.waitForTimeout(500);
 check("random note opened a note", (await win.locator(".ember-editor").count()) >= 1);
 
 // Focus timer
-await win.locator(".topbar [title^='Focus timer']").click();
+await win.locator(".topbar [title='More']").click();
+await win.locator(".menu-item", { hasText: "Start focus timer" }).click();
 await win.waitForSelector(".timer-pill");
 const t1 = await win.locator(".timer-pill .t").innerText();
 check("timer starts at 25:00", /^2[45]:\d\d$/.test(t1), t1);
@@ -110,7 +111,7 @@ await win.waitForTimeout(400);
 const box = await win.locator(".sidebar-shell").boundingBox();
 check("narrow: sidebar opens as a drawer over the content", !!box && box.width < 400 && (await win.locator(".drawer-scrim").count()) === 1);
 await win.screenshot({ path: path.join(shots, "narrow-drawer.png") });
-await win.locator(".sidebar .item", { hasText: "Pasta" }).first().click();
+await win.locator(".sidebar .item", { hasText: "Soup" }).first().click();
 await win.waitForTimeout(500);
 check("narrow: opening a note closes the drawer", (await win.locator(".sidebar-shell").count()) === 0);
 await win.screenshot({ path: path.join(shots, "narrow-note.png") });

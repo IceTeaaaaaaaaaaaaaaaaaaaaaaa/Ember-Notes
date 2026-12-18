@@ -64,7 +64,8 @@ try {
   }, out.replace(/\\/g, "/"));
 
   // ---------- templates ----------
-  await win.click('button[title="New from a template"]');
+  await win.click('.topbar button[title="More"]');
+  await win.click('.menu-item:has-text("New from a template")');
   await win.waitForSelector(".tpl-win .tpl-card");
   const cats = await win.$$eval(".tpl-cats button", (b) => b.map((x) => x.textContent));
   check("template gallery has categories", ["School", "Game dev", "Home & life"].every((c) => cats.includes(c)), cats.join(", "));
@@ -361,7 +362,8 @@ trailer<</Root 1 0 R>>
   // ---------- light mode pass ----------
   await ipc("config:set", { theme: "light" });
   await sleep(500);
-  await win.click('button[title="New from a template"]');
+  await win.click('.topbar button[title="More"]');
+  await win.click('.menu-item:has-text("New from a template")');
   await win.waitForSelector(".tpl-win .tpl-card");
   await sleep(400);
   await shot("12-templates-light");

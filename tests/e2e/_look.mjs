@@ -1,0 +1,28 @@
+// Screenshots of the main screens for design review. Run: node tests/e2e/_look.mjs <scratch>
+import { _electron as electron } from "playwright";
+import { mkdirSync, writeFileSync, rmSync } from "node:fs";
+import path from "node:path";
+const scratch = path.resolve(process.argv[2] || ".e2e-look");
+const cfgDir = path.join(scratch, "cfg"), vaultDir = path.join(scratch, "vault"), shots = path.join(scratch, "shots");
+rmSync(scratch, { recursive: true, force: true });
+for (const d of [cfgDir, shots, path.join(vaultDir, "Projects"), path.join(vaultDir, "Boards")]) mkdirSync(d, { recursive: true });
+writeFileSync(path.join(vaultDir, "Projects", "Game ideas.md"), "# Game ideas\n\nA cozy farming game with **seasons** and a #roblox version.\n\n- [ ] Sketch the map\n- [x] Pick a name\n\n## Mechanics\n\nCrops grow in real time. Friends can visit your farm.\n");
+writeFileSync(path.join(vaultDir, "Shopping.md"), "Milk, eggs, bread. #home\n");
+writeFileSync(path.join(vaultDir, "Recipes.md"), "Pasta with tomato. #food\n");
+writeFileSync(path.join(cfgDir, "config.json"), JSON.stringify({ vaultPath: vaultDir, httpPort: 27197, token: "t", httpEnabled: false, reminders: false, quickCapture: false, scene: process.env.SCENE || "glow" }));
+const app = await electron.launch({ args: ["."], env: { ...process.env, EMBER_CONFIG_DIR: cfgDir } });
+const win = await app.firstWindow();
+await win.waitForSelector(".sidebar");
+await win.setViewportSize({ width: 1300, height: 820 });
+await win.waitForTimeout(800);
+await win.screenshot({ path: path.join(shots, "1-home.png") });
+await win.locator(".sidebar .item", { hasText: "Projects" }).first().click().catch(() => {});
+await win.waitForTimeout(300);
+await win.locator(".sidebar .item", { hasText: "Game ideas" }).first().click();
+await win.waitForSelector(".ember-editor .bn-editor");
+await win.waitForTimeout(1200);
+await win.screenshot({ path: path.join(shots, "2-note.png") });
+await win.setViewportSize({ width: 400, height: 820 });
+await win.waitForTimeout(800);
+await win.screenshot({ path: path.join(shots, "3-phone.png") });
+await app.close();

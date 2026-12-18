@@ -1,6 +1,6 @@
-// Focus timer (Pomodoro) in the top bar: 25 min focus, 5 min break, with a progress ring.
+// Focus timer (Pomodoro) in the top bar, shown only while it runs (start: window event "ember:timer-start"): 25 min focus, 5 min break, with a progress ring.
 import { useEffect, useRef, useState } from "react";
-import { Timer, Pause, Play, RotateCcw, Coffee } from "lucide-react";
+import { Pause, Play, RotateCcw, Coffee } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useStore } from "../store";
 import { openMenu } from "./ContextMenu";
@@ -65,18 +65,18 @@ export function FocusTimer() {
     if ("Notification" in window && Notification.permission === "default") void Notification.requestPermission().catch(() => {});
     setSt({ phase: "focus", endsAt: Date.now() + LENGTH.focus * 1000, left: LENGTH.focus, rounds: 0 });
   };
+  useEffect(() => {
+    const go = () => start();
+    window.addEventListener("ember:timer-start", go);
+    return () => window.removeEventListener("ember:timer-start", go);
+  });
   const toggle = () => {
     if (!st) return start();
     if (st.endsAt) setSt({ ...st, endsAt: null, left });
     else setSt({ ...st, endsAt: Date.now() + st.left * 1000 });
   };
 
-  if (!st)
-    return (
-      <button className="icon-btn" title="Focus timer (25 min)" onClick={start}>
-        <Timer size={17} strokeWidth={1.75} />
-      </button>
-    );
+  if (!st) return null;
 
   const total = LENGTH[st.phase];
   const frac = 1 - left / total;

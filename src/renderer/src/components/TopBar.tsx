@@ -1,18 +1,18 @@
 // The window's top bar: app controls on the left and right, search in the middle, and the
 // system's own window buttons (Windows: right edge; macOS: left edge) inside it.
-import { ChevronLeft, ChevronRight, PanelLeft, Search, SquarePen, CalendarDays, Sun, Moon, Settings as Gear, LayoutTemplate } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { ChevronLeft, ChevronRight, PanelLeft, Search, Plus, CalendarDays, Sun, Moon, Settings as Gear, LayoutTemplate, Timer, MoreHorizontal } from "lucide-react";
 import { useStore } from "../store";
 import { api } from "../api";
 import { Logo } from "./Logo";
 import { MOD } from "../lib/platform";
 import { isLight } from "../lib/theme";
 import { FocusTimer } from "./FocusTimer";
+import { openMenu } from "./ContextMenu";
 
 export function TopBar() {
   const s = useStore();
   const light = s.config ? isLight(s.config.theme) : false;
-  const toggleTheme = (e: React.MouseEvent) => {
+  const toggleTheme = (e: { clientX: number; clientY: number }) => {
     const next = light ? "dark" : "light";
     const doc = document as Document & { startViewTransition?: (cb: () => void) => { ready: Promise<void> } };
     if (!doc.startViewTransition || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return void s.setConfig({ theme: next });
@@ -51,29 +51,30 @@ export function TopBar() {
       </div>
       <button className="top-search no-drag" onClick={() => s.setPaletteOpen(true)}>
         <Search size={14} />
-        <span>Search notes, boards and commands</span>
+        <span>Search</span>
         <span className="kbd">{MOD}K</span>
       </button>
       <div className="tb-side right">
         <FocusTimer />
-        <button className="icon-btn" title={`Today's note (${MOD}Shift+D)`} onClick={() => void s.openDaily()}>
-          <CalendarDays size={17} strokeWidth={1.75} />
+        <button className="glass-btn" title={`New note (${MOD}N)`} onClick={() => s.newNote()}>
+          <Plus size={18} strokeWidth={2} />
         </button>
-        <button className="icon-btn" title={`New note (${MOD}N)`} onClick={() => s.newNote()}>
-          <SquarePen size={17} strokeWidth={1.75} />
-        </button>
-        <button className="icon-btn" title="New from a template" onClick={() => s.openTemplates("new")}>
-          <LayoutTemplate size={17} strokeWidth={1.75} />
-        </button>
-        <button className="icon-btn theme-toggle" title={`${light ? "Dark" : "Light"} mode (${MOD}Shift+L)`} onClick={toggleTheme}>
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.span key={light ? "moon" : "sun"} style={{ display: "grid" }} initial={{ rotate: -90, scale: 0.4, opacity: 0 }} animate={{ rotate: 0, scale: 1, opacity: 1 }} exit={{ rotate: 90, scale: 0.4, opacity: 0 }} transition={{ type: "spring", stiffness: 500, damping: 26 }}>
-              {light ? <Moon size={17} strokeWidth={1.75} /> : <Sun size={17} strokeWidth={1.75} />}
-            </motion.span>
-          </AnimatePresence>
-        </button>
-        <button className="icon-btn" title={`Settings (${MOD},)`} onClick={() => s.setSettingsOpen(true)}>
-          <Gear size={17} strokeWidth={1.75} />
+        <button
+          className="glass-btn"
+          title="More"
+          onClick={(e) => {
+            const at = { clientX: e.clientX, clientY: e.clientY };
+            openMenu(e, [
+              { label: "Today's note", icon: <CalendarDays size={15} />, onClick: () => void s.openDaily() },
+              { label: "New from a template", icon: <LayoutTemplate size={15} />, onClick: () => s.openTemplates("new") },
+              { label: "Start focus timer", icon: <Timer size={15} />, onClick: () => window.dispatchEvent(new Event("ember:timer-start")) },
+              "sep",
+              { label: light ? "Dark mode" : "Light mode", icon: light ? <Moon size={15} /> : <Sun size={15} />, onClick: () => toggleTheme(at) },
+              { label: "Settings", icon: <Gear size={15} />, onClick: () => s.setSettingsOpen(true) },
+            ]);
+          }}
+        >
+          <MoreHorizontal size={18} strokeWidth={2} />
         </button>
         <div className="win-controls-space" />
       </div>
