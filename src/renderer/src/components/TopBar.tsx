@@ -37,7 +37,7 @@ export function TopBar() {
       <div className="tb-side left">
         <div className="brand-mark">
           <Logo size={18} />
-          <b>Ember</b>
+          <b>Ember Notes</b>
         </div>
         <button className="icon-btn" title={`${s.sidebarOpen ? "Hide" : "Show"} sidebar (${MOD}\\)`} onClick={() => s.setSidebarOpen(!s.sidebarOpen)}>
           <PanelLeft size={17} strokeWidth={1.75} />
@@ -49,18 +49,18 @@ export function TopBar() {
           <ChevronRight size={19} strokeWidth={1.75} />
         </button>
       </div>
-      <button className="top-search no-drag" onClick={() => s.setPaletteOpen(true)}>
+      <button className="top-search lq no-drag" onClick={() => s.setPaletteOpen(true)}>
         <Search size={14} />
         <span>Search</span>
         <span className="kbd">{MOD}K</span>
       </button>
       <div className="tb-side right">
         <FocusTimer />
-        <button className="glass-btn" title={`New note (${MOD}N)`} onClick={() => s.newNote()}>
+        <button className="glass-btn lq" title={`New note (${MOD}N)`} onClick={() => s.newNote()}>
           <Plus size={18} strokeWidth={2} />
         </button>
         <button
-          className="glass-btn"
+          className="glass-btn lq"
           title="More"
           onClick={(e) => {
             const at = { clientX: e.clientX, clientY: e.clientY };

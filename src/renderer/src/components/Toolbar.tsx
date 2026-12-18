@@ -119,7 +119,7 @@ export function Toolbar() {
       <div className="spacer" />
       <div id="toolbar-slot" className="tb-group" />
       {notePath && (
-        <div className="tb-group">
+        <div className="tb-group lq">
           <button className={`icon-btn ${s.focus ? "on" : ""}`} title={`${s.focus ? "Leave" : "Enter"} focus mode (${MOD}Shift+F)`} onClick={() => s.setFocus(!s.focus)}>
             {s.focus ? <Minimize2 size={16} strokeWidth={1.75} /> : <Maximize2 size={16} strokeWidth={1.75} />}
           </button>

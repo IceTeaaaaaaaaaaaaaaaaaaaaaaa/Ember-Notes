@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
+  Home,
   SquarePen,
   Pin,
   SquareKanban as Kanban,
@@ -259,24 +260,27 @@ export function Sidebar() {
   const tunnelOn = s.mcp?.tunnel.state === "on";
 
   return (
-    <aside className="sidebar liquid">
+    <aside className="sidebar">
       <div className="sidebar-scroll">
-        <div className="side-nav quick">
+        <div className="side-nav">
           {(
             [
+              ["empty", "Home", Home],
               ["calendar", "Calendar", CalendarDays],
               ["graph", "Graph", Network],
               ["tags", "Tags", Hash],
               ["trash", "Trash", Trash2],
             ] as const
-          ).map(([kind, label, Icon]) => (
-            <button key={kind} className={`item qa ${s.view.kind === kind ? "active" : ""}`} onClick={() => s.setView({ kind } as View)}>
-              <span className="qa-ico">
-                <Icon size={18} strokeWidth={1.9} />
-              </span>
-              <span className="label">{label}</span>
-            </button>
-          ))}
+          ).map(([kind, label, Icon]) => {
+            const on = s.view.kind === kind;
+            return (
+              <button key={kind} className={`item nav-row ${on ? "active" : ""}`} onClick={() => s.setView({ kind } as View)}>
+                {on && <motion.span layoutId="nav-glide" className="glide lq" transition={{ type: "spring", stiffness: 480, damping: 38 }} />}
+                <Icon size={17} strokeWidth={1.9} />
+                <span className="label">{label}</span>
+              </button>
+            );
+          })}
         </div>
         {pinned.length > 0 && (
           <Section id="pinned" title="Pinned" icon={<Pin size={11} />}>
@@ -319,7 +323,7 @@ export function Sidebar() {
         </Section>
       </div>
       <div className="sidebar-foot">
-        <div className="ai-chip" onClick={() => s.openSettings("Connect AI")} title="Connect AI agents">
+        <div className="ai-chip lq" onClick={() => s.openSettings("Connect AI")} title="Connect AI agents">
           <span key={s.mcpPulse} className={`dot ${tunnelOn ? "warn" : http ? "live" : ""} ${s.mcpPulse ? "pulse" : ""}`} />
           {tunnelOn ? "AI connected · public tunnel" : http ? "AI ready · MCP" : "MCP off"}
         </div>

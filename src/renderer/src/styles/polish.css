@@ -907,3 +907,439 @@ html.light .toolbar .tb-group {
     margin-left: auto;
   }
 }
+
+/* =====================================================================
+   Ember Music look (0.8)
+   Pages float on the background with no boxes; the few controls that
+   matter (search, nav highlight, round actions, toolbar, tab bar) are
+   liquid glass — the same recipe as Ember Music's .liquid, here .lq.
+   ===================================================================== */
+.lq-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.lq {
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.04) 55%, rgba(255, 255, 255, 0.07));
+  backdrop-filter: blur(14px) saturate(190%) brightness(1.08);
+  -webkit-backdrop-filter: blur(14px) saturate(190%) brightness(1.08);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.5),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.14),
+    inset 0 10px 22px -14px rgba(255, 255, 255, 0.35),
+    inset 0 -12px 20px -16px rgba(var(--accent-rgb), 0.35),
+    0 10px 30px -8px rgba(0, 0, 0, 0.5);
+}
+.lq::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.08) 32%, rgba(255, 255, 255, 0.02) 62%, rgba(255, 255, 255, 0.4));
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+.top-search.lq,
+.bottom-nav.lq {
+  backdrop-filter: url(#lq-refract) blur(16px) saturate(190%) brightness(1.06);
+}
+html.light .lq {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0.45));
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 1),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.05),
+    0 10px 30px -10px rgba(0, 0, 0, 0.22);
+}
+html.light .lq::after {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 1), rgba(0, 0, 0, 0.06) 45%, rgba(255, 255, 255, 0.8));
+}
+
+/* ---------- no boxes ---------- */
+.app .content,
+html .app .content,
+html[data-scene] .app .content {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+}
+.app .sidebar,
+html .app .sidebar,
+html[data-scene] .app .sidebar {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+}
+.app .content .toolbar {
+  background: transparent !important;
+}
+@media (max-width: 760px) {
+  /* the phone drawer still needs a surface */
+  html .app .sidebar-shell .sidebar {
+    background: rgba(10, 10, 12, 0.82) !important;
+    backdrop-filter: blur(30px) saturate(170%) !important;
+    -webkit-backdrop-filter: blur(30px) saturate(170%) !important;
+    border-radius: 0 22px 22px 0 !important;
+  }
+  html.light .app .sidebar-shell .sidebar {
+    background: rgba(250, 250, 252, 0.88) !important;
+  }
+}
+
+/* ---------- sidebar: Music's nav rows ---------- */
+.sidebar .side-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 4px 4px 12px;
+  margin-bottom: 6px;
+  border-bottom: 0;
+}
+.sidebar .item.nav-row {
+  position: relative;
+  height: 40px;
+  padding: 0 14px;
+  gap: 12px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 550;
+  color: var(--text-2);
+  cursor: pointer;
+  text-align: left;
+}
+.sidebar .item.nav-row:hover {
+  background: rgba(var(--fg), 0.06);
+  color: var(--text);
+}
+.sidebar .item.nav-row.active {
+  background: none;
+  color: var(--text);
+}
+.sidebar .item.nav-row::before {
+  display: none !important;
+}
+.sidebar .item.nav-row > svg {
+  color: inherit;
+  position: relative;
+}
+.sidebar .item.nav-row.active > svg {
+  color: var(--accent);
+}
+.sidebar .item.nav-row .label {
+  position: relative;
+}
+.sidebar .nav-row .glide {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05));
+}
+.sidebar .nav-row > :not(.glide) {
+  z-index: 1;
+}
+
+/* tree rows: pills, quiet; the open note gets a glass pill instead of an orange edge */
+.sidebar .item:not(.nav-row) {
+  border-radius: 999px;
+}
+.sidebar .item:not(.nav-row)::before {
+  display: none !important;
+}
+.sidebar .item.active:not(.nav-row) {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04)) !important;
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.35),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  color: var(--text);
+}
+html.light .sidebar .item.active:not(.nav-row) {
+  background: rgba(255, 255, 255, 0.7) !important;
+  box-shadow: inset 0 1px 1px #fff, 0 4px 14px -8px rgba(0, 0, 0, 0.2);
+}
+.sidebar .section-head {
+  padding-left: 14px;
+}
+
+/* bottom: one glass pill, like "Connect YouTube Music" */
+.sidebar-foot {
+  border-top: 0 !important;
+  padding: 8px 6px 10px !important;
+}
+.ai-chip.lq {
+  flex: 1;
+  justify-content: center;
+  height: 42px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+}
+.ai-chip.lq:hover {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.07));
+}
+
+/* ---------- top bar ---------- */
+.top-search.lq {
+  height: 32px;
+  border-radius: 999px;
+  min-width: 340px;
+}
+.glass-btn.lq {
+  width: 34px;
+  height: 34px;
+}
+.glass-btn.lq:hover {
+  filter: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.07));
+}
+.brand-mark b {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.toolbar .tb-group.lq {
+  padding: 3px;
+}
+
+/* ---------- home (Music's home hero) ---------- */
+.home {
+  height: 100%;
+  overflow-y: auto;
+  padding: 0 32px 60px;
+  mask-image: linear-gradient(transparent, #000 18px, #000 calc(100% - 28px), transparent);
+}
+.home-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 34px 0 26px;
+}
+.hh-label {
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  opacity: 0.92;
+}
+.hh-big {
+  margin-top: 6px;
+  font-size: 78px;
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 48px rgba(var(--accent-rgb), 0.35);
+}
+.hh-big small {
+  font-size: 0.5em;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+html.light .hh-big {
+  text-shadow: none;
+}
+.hh-sub {
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--text-2);
+}
+.hh-pill {
+  margin-top: 22px;
+  padding: 10px 24px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+  transition: transform 0.2s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+.hh-pill:active {
+  transform: scale(0.95);
+}
+.hh-actions {
+  display: flex;
+  justify-content: center;
+  gap: 28px;
+  margin-top: 30px;
+}
+.hh-act {
+  width: 88px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 550;
+  color: var(--text);
+  cursor: pointer;
+}
+.hh-ico {
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  transition: transform 0.22s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+.hh-act:hover .hh-ico {
+  transform: translateY(-2px);
+}
+.hh-act:active .hh-ico {
+  transform: scale(0.9);
+}
+html:not(.light) .hh-ico.lq,
+html:not(.light) .hh-pill.lq {
+  background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.22), rgba(var(--accent-rgb), 0.06));
+}
+.home .chips {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  max-width: 900px;
+  margin: 0 auto 30px;
+}
+.home .chip {
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(var(--fg), 0.1);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.home .chip:hover {
+  background: rgba(var(--fg), 0.18);
+}
+.home-shelf {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+.home-shelf h3 {
+  margin: 0 0 12px 6px;
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.home-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 4px 12px;
+}
+.home-note {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.home-note:hover {
+  background: rgba(var(--fg), 0.07);
+}
+.hn-ico {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: linear-gradient(160deg, rgba(var(--accent-rgb), 0.35), rgba(var(--accent-rgb), 0.08));
+  color: var(--text);
+}
+.hn-text {
+  display: grid;
+  min-width: 0;
+}
+.hn-text b {
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hn-text small {
+  font-size: 12.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 760px) {
+  .home {
+    padding: 0 16px 100px;
+  }
+  .hh-big {
+    font-size: 64px;
+  }
+  .hh-actions {
+    gap: 10px;
+  }
+  .hh-act {
+    width: 76px;
+    font-size: 12.5px;
+  }
+  .hh-ico {
+    width: 56px;
+    height: 56px;
+  }
+  .bn-pill.lq {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.06));
+  }
+  .bottom-nav.lq {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04));
+  }
+}
+/* the glass recipe must not move things that are pinned */
+@media (max-width: 760px) {
+  .bottom-nav.lq {
+    position: fixed;
+  }
+  .bottom-nav .bn-pill.lq {
+    position: absolute;
+  }
+}
+.home .chips {
+  border: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+@media (max-width: 760px) {
+  html .app .sidebar-shell .sidebar {
+    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  }
+}

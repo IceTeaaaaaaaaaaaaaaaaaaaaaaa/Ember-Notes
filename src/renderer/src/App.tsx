@@ -178,6 +178,13 @@ export function App() {
   return (
     <MotionConfig reducedMotion="user">
     <Backdrop />
+    <svg className="lq-defs" aria-hidden>
+      <filter id="lq-refract" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.006 0.01" numOctaves="2" seed="7" result="n" />
+        <feGaussianBlur in="n" stdDeviation="2" result="s" />
+        <feDisplacementMap in="SourceGraphic" in2="s" scale="22" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </svg>
     <div className={`shell ${s.focus ? "focus-mode" : ""}`}>
     <TopBar />
     <BottomNav />
@@ -202,7 +209,7 @@ export function App() {
         )}
       </AnimatePresence>
       <main
-        className={`content liquid ${s.split && s.activePane === "main" ? "pane-active" : ""}`}
+        className={`content ${s.split && s.activePane === "main" ? "pane-active" : ""}`}
         onPointerDownCapture={() => s.activePane !== "main" && s.setActivePane("main")}
         onDragOver={(e) => {
           if (!canDropSplit(e)) return;
@@ -256,7 +263,7 @@ export function App() {
         {s.split && (
           <motion.main
             key="split"
-            className={`content liquid split-pane ${s.activePane === "split" ? "pane-active" : ""}`}
+            className={`content split-pane ${s.activePane === "split" ? "pane-active" : ""}`}
             onPointerDownCapture={() => s.activePane !== "split" && s.setActivePane("split")}
             initial={{ opacity: 0, x: 24 }}
             animate={{ opacity: 1, x: 0 }}

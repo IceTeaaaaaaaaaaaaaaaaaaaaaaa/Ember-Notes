@@ -15,10 +15,10 @@ export function BottomNav() {
   ];
   if (s.focus) return null;
   return (
-    <nav className="bottom-nav" aria-label="Main">
+    <nav className="bottom-nav lq" aria-label="Main">
       {items.map((it) => (
         <button key={it.id} className={it.on ? "on" : ""} onClick={it.go} aria-label={it.label}>
-          {it.on && <motion.span layoutId="bn-pill" className="bn-pill" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
+          {it.on && <motion.span layoutId="bn-pill" className="bn-pill lq" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
           <it.icon />
           <span>{it.label}</span>
         </button>
