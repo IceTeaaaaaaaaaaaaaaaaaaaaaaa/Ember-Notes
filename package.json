@@ -1,7 +1,7 @@
 {
   "name": "ember-notes",
   "productName": "Ember",
-  "version": "0.8.3",
+  "version": "0.8.4",
   "description": "Block notes on an Obsidian vault, with Kanban boards, whiteboards and an MCP server for AI agents.",
   "main": "out/main/index.js",
   "type": "module",
