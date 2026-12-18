@@ -18,6 +18,7 @@ import { lookupAsset } from "./roblox.js";
 import { listTemplates, ensureDaily, appendToDaily, scanDue, linkGraph, DueItem } from "../core/planner.js";
 import { diffLines } from "../core/history.js";
 import { TEMPLATES_DIR, BOARD_PRESETS } from "../core/templates.js";
+import { appUserModelId, fixShortcuts } from "./winid";
 
 /** Download page for new versions, from package.json's "repository". */
 function releasesUrl(): string {
@@ -37,7 +38,8 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 
 app.setName("Ember");
 // Own taskbar identity on Windows (grouping, pinning, notifications) instead of the generic Electron one.
-if (process.platform === "win32") app.setAppUserModelId("app.ember.notes");
+const AUMID = appUserModelId("app.ember.notes");
+if (process.platform === "win32") app.setAppUserModelId(AUMID);
 // A separate config dir (tests, second profile) gets its own Chromium profile and single-instance lock.
 if (process.env.EMBER_CONFIG_DIR) app.setPath("userData", path.join(process.env.EMBER_CONFIG_DIR, "chromium"));
 nativeTheme.themeSource = "dark";
@@ -384,6 +386,7 @@ if (!app.requestSingleInstanceLock()) {
   app.on("activate", () => showMain());
 
   app.whenReady().then(async () => {
+    fixShortcuts(AUMID);
     // ember://vault/<path> serves vault files (images, PDFs, media) to the renderer.
     protocol.handle("ember", async (req) => {
       const url = new URL(req.url);
